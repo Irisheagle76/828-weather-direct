@@ -1,12 +1,13 @@
 // /js/intel/comfort.js
 
+import { comfortPrecipAmount } from './precip-amount.js';
 import { LOCATION } from "../config/location.js";
 
 // One shared, versioned source of truth for every FeelScore consumer. Update
 // this calibration and its regression matrix together when field observations
 // reveal that the model does not match how conditions actually feel outdoors.
 export const FEELSCORE_CALIBRATION = Object.freeze({
-  version: "2026-11-22-observed-exposure-v3",
+  version: "2026-11-29-cold-rain-v4",
   temperature: Object.freeze({
     idealMinF: 65,
     idealMaxF: 75,
@@ -208,13 +209,7 @@ function normalizeProbability(value) {
 }
 
 function getPrecipAmount(hour = {}) {
-  return num(
-    hour.precipAmount ??
-    hour.precipitation ??
-    hour.precipRate ??
-    hour.precip_rate ??
-    hour.rain
-  ) ?? 0;
+  return comfortPrecipAmount(hour);
 }
 
 function getLightningDistanceMiles(lightning) {
@@ -243,7 +238,7 @@ function computeWeatherDisruptionPenalty(hour = {}) {
 
   let precipPenalty = 0;
 
-  if (hour.activePrecipitation === true) {
+  if (hour.activePrecipitation === true || hour.isRainingNow === true) {
     precipPenalty = hour.precipSeverity === "heavy"
       ? 0.22
       : hour.precipSeverity === "moderate"
@@ -387,7 +382,7 @@ function computeComfort(hour) {
   const solarExposure = radiation != null && radiation >= 0 ? clamp(radiation / 600, 0, 1)
     : cloud != null && cloud >= 0 && cloud <= 1 ? 1 - cloud : 0;
 
-  const score = computeComfortScore(
+  let score = computeComfortScore(
     temp,
     dew,
     wind,
@@ -397,6 +392,10 @@ function computeComfort(hour) {
     solarExposure
   );
 
+  // Wet exposure compounds cold; probability alone does not trigger this cap.
+  if (temp != null && temp < 55 && (getPrecipAmount(hour) > 0 || hour.activePrecipitation === true || hour.isRainingNow === true)) {
+    score = Math.min(score, FEELSCORE_CALIBRATION.scoreBands.noticeable - 1);
+  }
   return {
     comfortScore: score,
     category: getCategory(score),

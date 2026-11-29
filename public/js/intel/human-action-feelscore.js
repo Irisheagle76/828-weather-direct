@@ -1,3 +1,4 @@
+import { comfortPrecipAmount } from './precip-amount.js';
 // ============================================================
 // HUMAN ACTION — FEELSCORE (CLEAN + INTELLIGENCE MERGED)
 // ============================================================
@@ -66,11 +67,7 @@ function buildCurrentFallbackHour(raw = {}) {
     msToMph(source.wind_gust) ??
     null;
 
-  const precipAmount =
-    source.precipAmount ??
-    source.precipitation ??
-    source.rain ??
-    0;
+  const precipAmount = comfortPrecipAmount(source);
 
   return {
     timestamp: Math.max(getTs(source) ?? 0, Date.now() + 1000),

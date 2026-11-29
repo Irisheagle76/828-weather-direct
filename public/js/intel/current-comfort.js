@@ -1,3 +1,4 @@
+import { comfortPrecipAmount } from './precip-amount.js';
 import { calculateComfort, comfortScoreLabel } from './comfort.js';
 export { comfortScoreLabel } from './comfort.js';
 import { forecastComfortCopy } from './forecast-comfort-context.js';
@@ -41,6 +42,7 @@ export function normalizeComfortHour(hour) {
 export function normalizeComfortObservation(current) {
   if (!current) return null;
   return normalizeComfortHour({ ...current,
+    precipAmount: comfortPrecipAmount(current),
     timestamp: current.timestamp ?? current.observedAt ?? current.time,
     temperatureF: number(current.temperatureF ?? current.tempF ?? current.temp ?? current.temperature) ?? fahrenheit(current.air_temperature),
     dewpointF: number(current.dewpointF ?? current.dewPoint ?? current.dew_point_f) ?? fahrenheit(current.dew_point),

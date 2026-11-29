@@ -3,6 +3,39 @@ import assert from 'node:assert/strict';
 import { calculateComfort } from '../public/js/intel/comfort.js';
 import { buildCurrentComfort, normalizeComfortObservation, comfortScore100 } from '../public/js/intel/current-comfort.js';
 
+import { normalizeTempestDeviceObservation } from '../lib/tempest/normalize-observation.js';
+
+test('Raw Tempest station rain survives normalization through the displayed score', () => {
+  const time = Date.parse('2026-11-29T21:17:00Z');
+  const obs = [time / 1000, 0, 2, 4, 180, 3, 990, 9, 95, 0, 0, 0, 0.01, 1, 0, 0, 2.8, 1];
+  const station = normalizeTempestDeviceObservation(obs);
+  assert.equal(station.precipRate, 0.6);
+  const hourly = Array.from({ length: 6 }, (_, i) => ({ timestamp: time + i * 3600000, temperatureF: 48, dewpointF: 46, windSpeed: 4 }));
+  const model = buildCurrentComfort({ current: station, hourly }, { now: time });
+  assert.equal(model.precipOverride.mode, 'active');
+  assert.ok(model.score < 55);
+  assert.match(model.copy.weatherNarrative, /rain/i);
+  assert.equal(model.curve.points.find(p => p.isCurrent).score, model.score);
+});
+
+test('Radar plus saturated surface observations affect both rain copy and score', () => {
+  const time = Date.parse('2026-11-29T21:17:00Z');
+  const current = { timestamp: time, temperatureF: 48, dewpointF: 47, relativeHumidity: 95, rainRate: 0 };
+  const storm = { radar: { available: true, ageMinutes: 1, nearestEchoMiles: 1, echoPixels: 8 } };
+  const wet = buildCurrentComfort({ current }, { now: time, storm });
+  assert.equal(wet.precipOverride.radarSupportedRain, true);
+  assert.ok(wet.score < 55);
+  assert.ok(buildCurrentComfort({ current }, { now: time }).score > wet.score);
+});
+
+test('Direct engine callers and normalized callers interpret every station rain alias equally', () => {
+  for (const alias of ['rainRate', 'precipRate', 'precip_rate', 'rain_rate']) {
+    const input = { timestamp: 1795987020000, temperatureF: 70, dewpointF: 55, windSpeed: 2, [alias]: 2.54, precipAmount: 0 };
+    assert.equal(calculateComfort(input).score, calculateComfort({ ...input, [alias]: undefined, precipAmount: 0.1 }).score);
+    assert.equal(calculateComfort(input).score, calculateComfort(normalizeComfortObservation(input)).score);
+  }
+});
+
 const now = Date.parse('2026-10-16T18:40:00Z');
 const hourly = [81, 79, 75, 70, 66, 63, 60, 58].map((temperatureF, i) => ({ timestamp: now + (i + 1 / 3) * 3600000, temperatureF, dewpointF: 52, windSpeed: 3, cloudCover: .9 }));
 const current = { timestamp: now - 60000, air_temperature: 22, dew_point: 12, wind_avg: 1, rainRate: 0 };
@@ -91,3 +124,31 @@ test('Shared current model forwards daily sunset timing to the forecast icon', (
   const model = buildCurrentComfort({ hourly: [{ timestamp: time, temperatureF: 42, dewpointF: 30, cloudCover: .5 }], daily: [{ sunrise: Date.parse('2026-12-16T12:30:00Z'), sunset }] }, { now: time });
   assert.equal(model.copy.emoji, '🌙');
 });
+
+test('Chilly observed rain is scored as wet exposure, with consistent current curve scoring', () => {
+  for (const field of ['rainRate', 'precipRate', 'precip_rate', 'rain_rate']) {
+    const wet = { timestamp: now, temperatureF: 48, dewpointF: 46, windSpeed: 6, [field]: 0.2 };
+    const model = buildCurrentComfort({ current: wet, hourly }, { now });
+    assert.equal(model.currentHour.precipAmount, 0.2 / 25.4);
+    assert.ok(model.score < 55);
+    assert.ok(['Challenging', 'Harsh'].includes(model.label));
+    assert.equal(model.curve.points.find(p => p.isCurrent).score, model.score);
+    assert.ok(model.score < buildCurrentComfort({ current: { ...wet, [field]: 0 }, hourly }, { now }).score);
+  }
+});
+
+test('Rain normalization is repeatable and converts millimeters to inches exactly once', () => {
+  const observation = { timestamp: now, temperatureF: 48, dewpointF: 46, rainRate: 2.54 };
+  const normalized = normalizeComfortObservation(observation);
+  assert.equal(normalized.precipAmount, 0.1);
+  assert.deepEqual(normalizeComfortObservation(normalized), normalized);
+});
+
+test('Cold rain cap applies to forecast amounts, but not dry air or rain probability alone', () => {
+  const hour = { timestamp: now, temperatureF: 50, dewpointF: 35, windSpeed: 2 };
+  assert.ok(comfortScore100({ ...hour, precipAmount: 0.001 }) < 55);
+  assert.ok(comfortScore100(hour) > 54);
+  assert.ok(comfortScore100({ ...hour, precipProbability: 80 }) > 54);
+  assert.ok(comfortScore100({ ...hour, temperatureF: 70, precipAmount: 0.001 }) > 54);
+});
+

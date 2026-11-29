@@ -18,7 +18,7 @@ function scoreAt(temperatureF, dewpointF) {
 }
 
 test("FeelScore uses the field-calibrated humid-heat model", () => {
-  assert.equal(FEELSCORE_CALIBRATION.version, "2026-11-22-observed-exposure-v3");
+  assert.equal(FEELSCORE_CALIBRATION.version, "2026-11-29-cold-rain-v4");
   assert.equal(FEELSCORE_CALIBRATION.dewpoint.muggyF, 65);
   assert.equal(FEELSCORE_CALIBRATION.dewpoint.veryMuggyF, 67);
 });
