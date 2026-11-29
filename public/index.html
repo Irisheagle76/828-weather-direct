@@ -1944,13 +1944,14 @@
       grid-column: 1 / -1;
       align-self: center;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
       gap: 8px;
       width: 100%;
       margin: 12px 0 4px;
     }
 
     .forecast-signal-card {
+      min-width: 0;
       min-height: 64px;
       padding: 10px 12px;
       border: 1px solid rgba(15, 76, 196, 0.13);
@@ -1964,11 +1965,14 @@
       color: var(--blue);
       font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(1.25rem, 2.2vw, 1.7rem);
-      line-height: 1;
+      line-height: 1.2;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .forecast-signal-card span {
       display: block;
+      overflow-wrap: anywhere;
       margin-top: 5px;
       color: var(--muted);
       font-size: 0.67rem;
@@ -1993,10 +1997,6 @@
     }
 
     @media (min-width: 1001px) {
-      .forecast-pair .forecast-signal-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-
       .forecast-pair .forecast-signal-card {
         min-height: 62px;
         padding: 9px 10px;
