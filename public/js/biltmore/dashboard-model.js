@@ -8,7 +8,7 @@ export function freshness(source,time,maxAge,now=Date.now()) {
 export function dashboardModel(d={},now=Date.now()) {
  const valid=ps=>(ps||[]).filter(p=>finite(p.t)&&finite(p.v)&&p.t<=now+60000).sort((a,b)=>a.t-b.t);
  const points=valid(d.river?.stage),stage=points.at(-1),flow=valid(d.river?.flow).at(-1),o=d.primary?.observation||{};
- const riverState=freshness(d.river,stage?.t,3600000,now),flowState=freshness(d.river,flow?.t,3600000,now),weatherState=freshness(d.primary,o.observedAt,600000,now);
+ const riverState=freshness(d.river,stage?.t,86400000,now),flowState=freshness(d.river,flow?.t,86400000,now),weatherState=freshness(d.primary,o.observedAt,600000,now);
  const rain=d.rainfall||{},isLocal=rain.stationId==='237451'&&!rain.demo;
  const rainState=isLocal?freshness(rain,rain.observedAt,900000,now):'unavailable';
  const rate=rainState==='current'&&finite(rain.rainRateInHr)&&rain.rainRateInHr>=0?rain.rainRateInHr:null;

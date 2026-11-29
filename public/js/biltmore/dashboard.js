@@ -10,6 +10,7 @@ function stamp(id,state,t){const age=t?Math.max(0,Math.floor((Date.now()-new Dat
 function panel(name,state,attention=false){const p=document.querySelector('.'+name);p.dataset.state=state;p.dataset.attention=String(attention);}
 function render(d){
  const m=dashboardModel(d),{o,rain}=m;
+ document.querySelectorAll('.river-source').forEach(node=>node.textContent=d.river?.fallback?'NOAA/NWS · Backup observations':'USGS · Biltmore');
  for(const id of ['huntington','jcc']){
   const source=d.stations?.find(station=>station.id===id),obs=source?.observation||{},state=freshness(source,obs.observedAt,600000);
   const reading=v=>state==='unavailable'?null:v;
