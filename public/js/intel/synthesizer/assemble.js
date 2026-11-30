@@ -140,12 +140,12 @@ function buildPrecipVoice(intel, dayType) {
     return {
       headline: `Rain moves in ${headlineTiming}`,
       narrative: isTonight
-        ? `${prefix} has rain in the picture ${sentenceTiming}. Temperatures stay mild, but wet hours will shape how it feels.`
-        : `${prefix} has rain in the picture ${sentenceTiming}. Temperatures stay mild, but wet hours will shape the day.`,
+        ? `${prefix} has rain in the picture ${sentenceTiming}. Wet hours will shape how it feels outside.`
+        : `${prefix} has rain in the picture ${sentenceTiming}. Wet hours will shape outdoor plans.`,
       bullets: [
         `Rain likely ${timingPhrase}`,
         "Outdoor plans may need adjusting",
-        "Comfort score is mild, but rain drives the day"
+        "Wet conditions will affect outdoor comfort"
       ]
     };
   }
@@ -157,7 +157,7 @@ function buildPrecipVoice(intel, dayType) {
       bullets: [
         `Showers possible ${timingPhrase}`,
         "Keep rain in the plan",
-        "Mild air, but not a fully dry setup"
+        "Rain gear may be useful during showers"
       ]
     };
   }

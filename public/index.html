@@ -872,7 +872,7 @@
       color: #7bd389;
       background:
         radial-gradient(circle, #10224a 0 48%, transparent 49%),
-        conic-gradient(#7bd389 0 var(--fs-progress, 72%), rgba(255, 253, 248, 0.15) var(--fs-progress, 72%) 100%);
+        conic-gradient(var(--fs-tone, #7bd389) 0 var(--fs-progress, 72%), rgba(255, 253, 248, 0.15) var(--fs-progress, 72%) 100%);
       font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(4rem, 9vw, 6.6rem);
       line-height: 1;
@@ -4475,6 +4475,19 @@
   <link rel="stylesheet" href="/css/editorial-rich-text.css" />
   <link rel="stylesheet" href="/css/awpi-teaser.css?v=20261110" />
 <link rel="stylesheet" href="/css/home-weather-panels.css?v=20261112-panels">
+<style>
+    /* Size the score layout to its card, not the full browser viewport. */
+    #now .feel-panel { container-type: inline-size; container-name: comfort-card; }
+    #now .feel-panel .fs-score, #now .feel-panel .fs-word { color: var(--fs-tone, #7bd389); }
+    #now .feel-panel .fs-word-line { max-width: 100%; flex-wrap: wrap; }
+    #now .feel-panel .fs-word { min-width: 0; white-space: nowrap; line-height: 1.1; }
+    @container comfort-card (max-width: 440px) {
+      #now .feel-panel .fs-row { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; }
+      #now .feel-panel .fs-word-block { justify-items: center; width: 100%; }
+      #now .feel-panel .fs-word-line { justify-content: center; }
+      #now .feel-panel .fs-word { font-size: clamp(1.4rem, 8cqi, 2rem); }
+    }
+</style>
 <link rel="stylesheet" href="/css/forecast-bottom-line.css">
 </head>
 <body class="splash-active home-redesign">
@@ -6962,6 +6975,8 @@
       const score = currentComfort.score;
       const currentDisplayTemp = scoringHour?.temperatureF;
       const scoreEl = document.querySelector("#liveFeelScoreValue");
+      const tone = !Number.isFinite(score) ? '#c7d3dc' : score >= 70 ? '#7bd389' : score >= 55 ? '#ffd166' : score >= 40 ? '#ffad66' : '#ff8c94';
+      document.querySelector('.feel-panel').style.setProperty('--fs-tone', tone);
       if (Number.isFinite(score)) {
         scoreEl.textContent = score;
         scoreEl.style.setProperty("--fs-progress", `${Math.max(0, Math.min(100, score))}%`);
