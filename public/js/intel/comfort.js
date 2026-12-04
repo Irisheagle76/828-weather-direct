@@ -393,6 +393,12 @@ function computeComfort(hour) {
     solarExposure
   );
 
+  // Near-saturated cool air with little drying sun cannot earn a pleasant
+  // label just because temperature rounding or diffuse radiation adds points.
+  if (rawDampPenalty >= 0.1 && solarExposure <= 1 / 3) {
+    score = Math.min(score, FEELSCORE_CALIBRATION.scoreBands.pleasant - 1);
+  }
+
   // Wet exposure compounds cold; probability alone does not trigger this cap.
   if (temp != null && temp < 55 && (getPrecipAmount(hour) > 0 || hour.activePrecipitation === true || hour.isRainingNow === true)) {
     score = Math.min(score, FEELSCORE_CALIBRATION.scoreBands.noticeable - 1);

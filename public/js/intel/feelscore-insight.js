@@ -3,6 +3,8 @@ import { FEELSCORE_CALIBRATION, calculateComfort, comfortScoreLabel } from './co
 const number = value => value == null || value === '' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
 
 export function comfortExplanation({ currentHour = {}, forecastHour = {}, precipOverride = null, score = null } = {}) {
+  currentHour ??= {};
+  forecastHour ??= {};
   const temperature = number(currentHour.temperatureF ?? forecastHour.temperatureF);
   const dew = number(currentHour.dewpointF ?? currentHour.dewPoint ?? forecastHour.dewpointF);
   const wind = number(currentHour.windSpeed ?? forecastHour.windSpeed);

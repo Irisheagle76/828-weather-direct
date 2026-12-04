@@ -8,6 +8,15 @@ const now = Date.parse('2026-12-04T18:51:00Z');
 const current = { timestamp: now, temperatureF: 59, dewpointF: 58,
   relativeHumidity: 94, windSpeed: 3, cloudCover: 1, solarRadiation: 0, rainRate: 0 };
 
+test('native station precision and diffuse radiation cannot restore Pleasant in saturated cool air', () => {
+  const station = { timestamp: now, air_temperature: 15.3, dew_point: 14.8,
+    relative_humidity: 97, wind_avg: 1.3, solar_radiation: 100, precipRate: 0 };
+  const model = buildCurrentComfort({ current: station }, { now });
+  assert.ok(model.score < 70);
+  assert.equal(model.label, 'Noticeable');
+  assert.doesNotMatch(comfortExplanation(model).text, /keeping it comfortable/);
+});
+
 test('59F saturated overcast is below Pleasant, and recently wet is worse', () => {
   const hourly = Array.from({ length: 6 }, (_, i) => ({ ...current, timestamp: now + i * 3600000 }));
   const damp = buildCurrentComfort({ current, hourly }, { now, precipOverride: { mode: 'expired' } });
