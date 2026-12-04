@@ -7,7 +7,7 @@ import { LOCATION } from "../config/location.js";
 // this calibration and its regression matrix together when field observations
 // reveal that the model does not match how conditions actually feel outdoors.
 export const FEELSCORE_CALIBRATION = Object.freeze({
-  version: "2026-11-29-cold-rain-v4",
+  version: "2026-12-04-cool-wet-v5",
   temperature: Object.freeze({
     idealMinF: 65,
     idealMaxF: 75,
@@ -158,7 +158,7 @@ function computeRawDampPenalty(temp, dew, relativeHumidity) {
   const raw = FEELSCORE_CALIBRATION.rawDamp;
   if (temp >= raw.maxTemperatureF) return 0;
 
-  const coolLoad = clamp((raw.maxTemperatureF - temp) / 15, 0, 1);
+  const coolLoad = clamp((raw.maxTemperatureF - temp) / 10, 0, 1);
   const dewpointSpread = Math.max(0, temp - dew);
   const spreadLoad = clamp(
     (raw.drySpreadF - dewpointSpread) /
@@ -375,6 +375,7 @@ function computeComfort(hour) {
 
   const weatherPenalty = computeWeatherDisruptionPenalty(hour);
   const rawDampPenalty = computeRawDampPenalty(temp, dew, relativeHumidity);
+  const recentWetPenalty = hour.recentWetness === true ? 0.08 : 0;
   // Radiation is measured W/m²; normalized forecast cloud cover is a 0–1
   // fraction. Missing exposure evidence earns no invented sunshine credit.
   const radiation = num(hour.solar_radiation ?? hour.solarRadiation ?? hour.solarWm2);
@@ -387,7 +388,7 @@ function computeComfort(hour) {
     dew,
     wind,
     elev,
-    weatherPenalty,
+    weatherPenalty + recentWetPenalty,
     rawDampPenalty,
     solarExposure
   );

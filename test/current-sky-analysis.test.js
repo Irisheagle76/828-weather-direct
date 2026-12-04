@@ -17,6 +17,23 @@ function frame(width, height, paint) {
   return { width, height, data };
 }
 
+test('bright gray overcast and reflective ground are not direct or filtered sunshine', () => {
+  for (const gray of [145, 205, 240]) {
+    const image = frame(600, 300, (x, y) => y < 80 ? [gray, gray, gray] :
+      x % 30 < 15 ? [235, 235, 235] : [75, 75, 75]);
+    const metrics = analyzeFrame(image, { skyCrop: 0.2 });
+    assert.equal(metrics.cloudCoverWest, 100);
+    assert.equal(metrics.sunlightDetected, false);
+    assert.equal(metrics.filteredSunshineSignal, false);
+    assert.equal(metrics.sunlightLevel, 'weak');
+  }
+});
+
+test('open blue sky retains a sunlight signal', () => {
+  const metrics = analyzeFrame(frame(600, 300, (x, y) => y < 80 ? [105, 160, 225] : [180, 180, 160]));
+  assert.equal(metrics.sunlightDetected, true);
+});
+
 test("clear blue sky is not replaced by textured terrain in a deep camera crop", () => {
   const image = frame(600, 400, (x, y) => {
     if (y < 145) return [105 + (x % 7), 160 + (y % 5), 225];

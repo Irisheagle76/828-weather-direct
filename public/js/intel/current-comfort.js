@@ -80,9 +80,20 @@ export function buildCurrentComfort(weather = {}, options = {}) {
   const baseCurrentHour = fresh && comfortScore100(observation) != null ? { ...observation, ts: now, timestamp: now } : forecastHour;
   const precipOverride = options.precipOverride ?? getCurrentPrecipOverride({ current, hourly, now, storage,
     radar: storm?.radar, lightningCount: storm?.weather?.lightningCount });
+  // A stopped rain gauge does not mean surfaces have dried. Retain bounded
+  // observed-rain memory longer in cool, saturated air with little drying sun.
+  // Daily totals and forecast rain chances are not evidence of recent wetness.
+  const lastRainAt = timestamp(precipOverride?.lastRainDetectedAt ?? current?.lastRainDetectedAt);
+  const rainAge = lastRainAt == null ? null : now - lastRainAt;
+  const coolDamp = baseCurrentHour?.temperatureF < 65 &&
+    (baseCurrentHour?.relativeHumidity >= 85 ||
+      (baseCurrentHour?.dewpointF != null && baseCurrentHour.temperatureF - baseCurrentHour.dewpointF <= 4));
+  const radiation = number(baseCurrentHour?.solar_radiation ?? baseCurrentHour?.solarRadiation);
+  const wetMemoryMinutes = coolDamp && (radiation == null || radiation < 200) ? 90 : 30;
+  const recentWetness = rainAge != null && rainAge >= 0 && rainAge < wetMemoryMinutes * 60000;
   const currentHour = baseCurrentHour && precipOverride?.mode === 'active'
     ? { ...baseCurrentHour, activePrecipitation: true, precipSeverity: precipOverride.severity, precipType: precipOverride.type }
-    : baseCurrentHour;
+    : baseCurrentHour && recentWetness ? { ...baseCurrentHour, recentWetness: true } : baseCurrentHour;
   const score = comfortScore100(currentHour);
   const outlook = forecastComfortCopy({ hourly, daily: weather.daily || [], forecast, now });
   const summary = applyPrecipOverrideToNarrative({ headline: outlook.headline, subHeadline: outlook.weatherNarrative, narrative: outlook.weatherNarrative }, precipOverride);

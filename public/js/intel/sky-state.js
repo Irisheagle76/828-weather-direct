@@ -22,6 +22,12 @@ function timestamp(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function opaqueCloudDeck(observation) {
+  return fraction(observation?.coverageFraction) >= 0.88 &&
+    ["gray", "bright_gray"].includes(observation?.skyColor) &&
+    !(observation?.texture || []).includes("thin");
+}
+
 function solarPhase(now, sunriseAt, sunsetAt) {
   const sunrise = timestamp(sunriseAt);
   const sunset = timestamp(sunsetAt);
@@ -50,7 +56,7 @@ function buildSolarRead({ now, weatherContext, cameraVisual, directional, fallba
       .sort((a, b) => (finite(b.qualityScore) ?? 0) - (finite(a.qualityScore) ?? 0))
     : [];
   const cameraObservation = candidates[0] || null;
-  const sunVisibility = cameraObservation?.sunVisibility || fallbackSunVisibility || "uncertain";
+  const sunVisibility = opaqueCloudDeck(cameraObservation) ? "mostly_hidden" : cameraObservation?.sunVisibility || fallbackSunVisibility || "uncertain";
   const visibility = sunVisibility === "mostly_unobstructed"
     ? "visible"
     : ["filtered", "occasionally_filtered"].includes(sunVisibility)
@@ -351,7 +357,9 @@ export function buildSkyState({ camera = null, skyIntel = null, weatherContext =
     ? Math.min(0.95, weighted.reduce((sum, entry) => sum + entry.weight, 0) / weighted.length + (visual.length > 1 ? 0.12 : 0))
     : 0.3;
   const skyColor = bestVisual?.skyColor || (cloud != null && cloud > 0.88 ? "gray" : cloud != null && cloud < 0.35 ? "blue" : "blue_gray");
-  const sunVisibility = isNight ? "below_horizon" : bestVisual?.sunVisibility || (cloud == null ? "uncertain" : cloud < 0.3 ? "mostly_unobstructed" : cloud < 0.7 ? "occasionally_filtered" : "mostly_hidden");
+  const lowOvercast = fogState.type === "low_overcast" && ["likely", "confirmed"].includes(fogState.likelihood);
+  const opaqueDeck = opaqueCloudDeck(bestVisual);
+  const sunVisibility = isNight ? "below_horizon" : lowOvercast || opaqueDeck ? "mostly_hidden" : bestVisual?.sunVisibility || (cloud == null ? "uncertain" : cloud < 0.3 ? "mostly_unobstructed" : cloud < 0.7 ? "occasionally_filtered" : "mostly_hidden");
   const west = directional.west;
   const solarRead = buildSolarRead({ now, weatherContext, cameraVisual, directional, fallbackSunVisibility: sunVisibility });
 

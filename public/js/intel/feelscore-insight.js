@@ -14,12 +14,13 @@ export function comfortExplanation({ currentHour = {}, forecastHour = {}, precip
   if (dew != null) parts.push(rawDamp ? 'damp air close to saturation' : dew < FEELSCORE_CALIBRATION.dewpoint.noticeableF ? 'manageable humidity' : dew < FEELSCORE_CALIBRATION.dewpoint.veryMuggyF ? 'noticeable humidity' : 'muggy air');
   if (wind != null) parts.push(gust >= 25 ? 'strong gusts' : wind < 4 ? 'very little wind' : wind < 10 ? 'a light breeze' : 'breezy conditions');
   const rain = precipOverride?.mode === 'active';
+  const recentlyWet = currentHour.recentWetness === true;
   if (!parts.length) return { title: 'Why it feels this way', text: rain ? 'Rain is affecting outdoor comfort right now.' : 'Waiting for current weather readings.' };
   const joined = parts.length < 3 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')}, and ${parts.at(-1)}`;
-  const good = !rain && number(score) >= FEELSCORE_CALIBRATION.scoreBands.pleasant;
+  const good = !rain && !recentlyWet && !rawDamp && number(score) >= FEELSCORE_CALIBRATION.scoreBands.pleasant;
   return {
     title: good ? 'Why it feels good' : 'Why it feels this way',
-    text: `${joined} ${parts.length === 1 ? 'is' : 'are'} ${good ? 'keeping it comfortable' : 'affecting comfort outside'}.${rain ? ' Rain is affecting outdoor plans, even if the air feels mild.' : ''}`
+    text: `${joined} ${parts.length === 1 ? 'is' : 'are'} ${good ? 'keeping it comfortable' : 'affecting comfort outside'}.${rain ? ' Rain is affecting outdoor plans, even if the air feels mild.' : recentlyWet ? ' Rain has eased, but wet surfaces may linger and are still reducing outdoor comfort.' : ''}`
   };
 }
 
