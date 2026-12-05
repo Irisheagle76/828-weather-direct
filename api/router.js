@@ -1,4 +1,7 @@
 const routes = {
+  "white-christmas": () => import("../lib/api-routes/white-christmas.js"),
+  "white-christmas/admin": () => import("../lib/api-routes/white-christmas.js"),
+  "white-christmas/gauge.png": () => import("../lib/api-routes/white-christmas.js"),
   "awpi/current": () => import("../lib/api-routes/awpi/current.js"),
   "awpi/refresh": () => import("../lib/api-routes/awpi/refresh.js"),
   "biltmore/current": () => import("../lib/api-routes/biltmore/current.js"),
