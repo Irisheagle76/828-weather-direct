@@ -1,3 +1,4 @@
+import { FONT_STACK, mountainPaths } from './presentation.js';
 export const OUTLOOKS = ['Very Unfavorable', 'Unfavorable', 'Uncertain', 'Favorable', 'Very Favorable'];
 export const RATINGS = ['Unfavorable', 'Neutral', 'Favorable', 'Strongly Favorable', 'Uncertain'];
 export const CONFIDENCE = ['Low', 'Moderate', 'High'];
@@ -47,8 +48,8 @@ export function gaugeSvg(outlook, { id = 'christmas-dial', staticImage = false }
     if (i === 0) p[0] = 65;
     if (i === 4) p[0] = 735;
     const words = label.split(' ');
-    return `<path d="M${a} A275 275 0 0 1 ${b} L${c} A218 218 0 0 0 ${d} Z" fill="${COLORS[i]}"/><text x="${p[0]}" y="${p[1] - (words.length > 1 ? 9 : 0)}" text-anchor="middle" font-size="19" font-weight="700" fill="#162e4d">${words.map((word, j) => `<tspan x="${p[0]}" dy="${j ? 23 : 0}">${word}</tspan>`).join('')}</text>`;
+    return `<path d="M${a} A275 275 0 0 1 ${b} L${c} A218 218 0 0 0 ${d} Z" fill="${COLORS[i]}"/><text x="${p[0]}" y="${p[1] - (words.length > 1 ? 9 : 0)}" text-anchor="middle" font-size="19" font-weight="700" fill="#122A5A">${words.map((word, j) => `<tspan x="${p[0]}" dy="${j ? 23 : 0}">${word}</tspan>`).join('')}</text>`;
   }).join('');
-  const needle = selected < 0 ? '' : `<g class="wc-needle" ${staticImage ? `transform="rotate(${needleAngle(outlook)} 400 340)"` : `style="transform:rotate(${needleAngle(outlook)}deg);transform-origin:400px 340px"`}><path d="M389 340 L400 129 L411 340 Z" fill="#122d50"/><circle cx="400" cy="340" r="19" fill="#ef8b35" stroke="#122d50" stroke-width="7"/></g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" role="img" aria-labelledby="${id}" font-family="Lato, Arial, Helvetica, sans-serif"><title id="${id}">White Christmas outlook: ${escapeXml(outlook || 'No outlook published')}. Five qualitative categories, from Very Unfavorable to Very Favorable.</title>${segments}${needle}</svg>`;
+  const needle = selected < 0 ? '' : `<g class="wc-needle" ${staticImage ? `transform="rotate(${needleAngle(outlook)} 400 340)"` : `style="transform:rotate(${needleAngle(outlook)}deg);transform-origin:400px 340px"`}><path d="M389 340 L400 129 L411 340 Z" fill="#122A5A"/><circle cx="400" cy="340" r="19" fill="#F47D27" stroke="#122A5A" stroke-width="7"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 410" role="img" aria-labelledby="${id}" font-family="${FONT_STACK}"><title id="${id}">White Christmas outlook: ${escapeXml(outlook || 'No outlook published')}. Five qualitative categories, from Very Unfavorable to Very Favorable.</title>${mountainPaths()}${segments}${needle}</svg>`;
 }

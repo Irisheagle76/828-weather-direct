@@ -1,3 +1,4 @@
+import { DESIGN_REVISION } from './presentation.js';
 import { OUTLOOKS, RATINGS, CONFIDENCE, TRENDS, INGREDIENTS, TRACKER_URL, timestamp, escapeXml as esc } from './model.js';
 import { renderTracker } from './tracker.js';
 const form = document.querySelector('#editor'), status = document.querySelector('#status');
@@ -45,7 +46,7 @@ document.querySelector('#copy-url').addEventListener('click', async () => { try 
 document.querySelector('#export').addEventListener('click', async () => {
   try {
     const version = state.published.version;
-    const response = await fetch(`/api/white-christmas/gauge.png?v=${version}`);
+    const response = await fetch(`/api/white-christmas/gauge.png?v=${version}&design=${DESIGN_REVISION}`);
     if (!response.ok) throw new Error('PNG unavailable. Please try again.');
     const url = URL.createObjectURL(await response.blob()), link = document.createElement('a');
     link.href = url; link.download = `828-white-christmas-${state.published.year}-v${version}.png`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);

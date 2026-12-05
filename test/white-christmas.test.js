@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { OUTLOOKS, validateForecast, needleAngle, gaugeSvg } from '../public/js/white-christmas/model.js';
 import { saveUpdate } from '../lib/white-christmas/service.js';
 import { EMPTY_STATE, namespace } from '../lib/white-christmas/store.js';
-import { renderPng } from '../lib/white-christmas/image.js';
+import { renderPng, layoutAssessment } from '../lib/white-christmas/image.js';
 import { createHandler } from '../lib/api-routes/white-christmas.js';
 
 export const fixture = { year: 2026, location: 'Asheville, NC', overallOutlook: 'Unfavorable', coldAir: 'Unfavorable', stormTrack: 'Neutral', timing: 'Uncertain', confidence: 'Low', trend: 'Holding Steady', assessment: 'TEST FIXTURE — not a forecast.', articleUrl: '' };
@@ -70,4 +70,28 @@ test('preview storage is isolated from production', () => {
   process.env.VERCEL_ENV = 'preview'; const preview = namespace();
   process.env.VERCEL_ENV = 'production'; assert.notEqual(namespace(), preview);
   if (previous === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = previous;
+});
+
+
+test('assessment layout preserves every character without clipping or rewriting', () => {
+  for (const text of ['W'.repeat(420), '<&>'.repeat(140), 'Cold air, then moisture.\nTiming stays uncertain.  Exact commentary.', ('Cold air '.repeat(60)).slice(0, 420)]) {
+    const layout = layoutAssessment(text);
+    assert.equal(layout.lines.join(''), text);
+    assert.ok(layout.lines.length * layout.lineHeight <= 96);
+    assert.ok(layout.size >= 15, 'maximum allowed narrative remains legible');
+  }
+});
+test('new design export uses the exact published record and leaves archival images/data unchanged', async () => {
+  const store = memory();
+  const original = await saveUpdate(store, async () => Buffer.from('original graphic'), { action: 'publish', revision: 0, forecast: fixture }, () => '2026-12-04T15:00:00Z');
+  const before = await store.state(); let rendered;
+  const handler = createHandler(store, async record => { rendered = record; return Buffer.from('new presentation'); });
+  const res = response();
+  await handler({ method: 'GET', headers: {}, query: { route: 'white-christmas/gauge.png', v: '1', design: '2026-weather-update' } }, res);
+  assert.equal(res.body.toString(), 'new presentation');
+  assert.deepEqual(rendered, original.published);
+  assert.deepEqual(await store.state(), before);
+  assert.equal(Buffer.from(await store.png(1), 'base64').toString(), 'original graphic');
+  const latest = response(); await handler({ method: 'GET', headers: {}, query: { route: 'white-christmas' } }, latest);
+  assert.equal(latest.body.imageUrl, '/api/white-christmas/gauge.png?v=1&design=2026-weather-update');
 });
