@@ -8,6 +8,7 @@ const SITE_LINKS = [
   ["Microscope", "/asheville-microscope.html"],
   ["Hiking", "/hiking.html"],
   ["Winter Pattern", "/awpi.html"],
+  ["White Christmas", "/white-christmas"],
   ["Water Conditions", "/water.html"],
   ["I-26 Connector", "/i26-connector.html"],
   ["Weather Pulse", "/pulse.html"],

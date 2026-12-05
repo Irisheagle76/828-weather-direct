@@ -67,3 +67,12 @@ for (const page of publicPages) {
 
   });
 }
+
+
+test('White Christmas page uses shared site branding, navigation and footer', async () => {
+  const html = await readFile(new URL('../public/white-christmas.html', import.meta.url), 'utf8');
+  for (const token of ['data-site-header', 'data-site-brand', 'data-site-nav', 'data-site-footer', '/css/site-chrome.css', '/js/site-chrome.js']) assert.ok(html.includes(token), token);
+  assert.doesNotMatch(html, /class="wc-top"/);
+  const script = await readFile(new URL('../public/js/site-chrome.js', import.meta.url), 'utf8');
+  assert.ok(script.includes('["White Christmas", "/white-christmas"]'));
+});
