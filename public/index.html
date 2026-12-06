@@ -270,8 +270,12 @@
       padding: 24px 0 62px;
     }
 
+    body .mock-header:has(.pulse-alert-strip:not([hidden])) .mock-header-inner {
+      padding-bottom: 12px;
+    }
+
     .mock-header:has(.pulse-alert-strip:not([hidden])) + .preview-page {
-      padding-top: 44px;
+      padding-top: 12px;
     }
 
     .mock-header {
@@ -3164,12 +3168,12 @@
         padding-bottom: 0;
       }
 
-      .mock-header:has(.pulse-alert-strip:not([hidden])) .mock-header-inner {
-        padding-bottom: 0;
+      body .mock-header:has(.pulse-alert-strip:not([hidden])) .mock-header-inner {
+        padding-bottom: 12px;
       }
 
       .mock-header:has(.pulse-alert-strip:not([hidden])) + .preview-page {
-        padding-top: 28px;
+        padding-top: 12px;
       }
 
       .forecast-invitation {
