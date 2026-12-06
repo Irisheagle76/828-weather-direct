@@ -30,5 +30,35 @@ export function panelTakeaways(data) {
     ['cold','storm','snow'].map((k,i)=>['Cold','Moisture','Snow'][i]+' support '+(Math.abs(t.delta[k])<5?'changed little':t.delta[k]>0?'increased':'decreased')).join('; ')+'. This compares averages across shared forecast dates, not peak scores.'};
  }
  if(data.stale||data.status==='stale'||data.refreshError) trend={title:'The latest trend needs a fresh update',body:'The saved comparison is shown below. Don’t treat it as a newly calculated change.'};
+ // Qualitative context labels; they do not change AWPI scores or imply probabilities.
+ const badge=(panel,label,tone,note)=>Object.assign(panel,{qualifier:{label,tone,note}});
+ badge(polar,'Unavailable','unknown','Fresh measurements and a complete comparison are needed.');
+ if(p?.status==='ready') {
+  if(p.reversal || p.coupling?.startsWith('Concurrent') || p.coupling?.startsWith('Upper'))
+   badge(polar,'Uncertain — watch for changes','mixed','A disruption is evident, but added support for Asheville winter weather is not established.');
+  else if(p.coupling?.startsWith('No coherent'))
+   badge(polar,'Neutral — no added support','neutral','No added support from a warming or weakening vortex is evident. Other patterns can still bring winter weather.');
+ }
+ badge(enso,'Unavailable','unknown','Fresh, matching Pacific observations are needed.');
+ if(e?.status==='ready') badge(enso,e.aligned?'Uncertain — background influence':'Mixed','mixed',e.aligned?
+  'An established ENSO pattern alone does not establish favorable or unfavorable local snow conditions.':
+  'The ocean and atmosphere are not giving a consistent signal.');
+ badge(circulation,'Unavailable','unknown','All three indicators must have current usable readings.');
+ if(usable) {
+  const directions=[-v[0],-v[1],v[2]];
+  const favorable=directions.filter(n=>n>=.5).length, unfavorable=directions.filter(n=>n<=-.5).length;
+  const label=favorable&&unfavorable?'Mixed':favorable===3?'Favorable':unfavorable===3?'Unfavorable':favorable?'Slightly favorable':unfavorable?'Slightly unfavorable':'Neutral';
+  const tone=favorable&&unfavorable?'mixed':favorable?'favorable':unfavorable?'unfavorable':'neutral';
+  badge(circulation,label,tone,'For broad cold-pattern support: negative AO/NAO and positive PNA lean favorable; opposite signs lean unfavorable. This does not assess local moisture or snow.');
+  circulation.title=label==='Mixed'?'The large-scale signals point in different directions':favorable?'Some large-scale ingredients favor a colder pattern':unfavorable?'The large-scale ingredients lean away from a colder pattern':'The large-scale signals are near neutral';
+ }
+ badge(trend,'Unavailable','unknown','A fresh comparison with yesterday is needed.');
+ if(t && ['cold','storm','snow'].every(k=>finite(t.delta?.[k])) && !(data.stale||data.status==='stale'||data.refreshError)) {
+  const values=['cold','storm','snow'].map(k=>t.delta[k]);
+  const up=values.some(n=>n>=5),down=values.some(n=>n<=-5);
+  // Moisture alone cannot establish a more or less favorable snow setup.
+  const label=up&&down?'Mixed changes':t.delta.snow>=5?'More favorable than yesterday':t.delta.snow<=-5?'Less favorable than yesterday':up||down?'Mixed — snow support little changed':'Neutral — little change';
+  badge(trend,label,up&&down?'mixed':t.delta.snow>=5?'favorable':t.delta.snow<=-5?'unfavorable':up||down?'mixed':'neutral','Direction of change across shared forecast dates, not the current level of support or a snow probability.');
+ }
  return {polar,enso,circulation,trend};
 }

@@ -45,7 +45,7 @@ function atmosphericPanels(data) {
   const e=data.ensoExpression, p=data.stratosphere;
   const takeaways=panelTakeaways(data);
   for(const [key,value] of Object.entries(takeaways)) {
-    $('takeaway-'+key).innerHTML='<span class="takeaway-label">What it means</span><h3>'+esc(value.title)+'</h3><p>'+esc(value.body)+'</p>';
+    $('takeaway-'+key).innerHTML='<span class="takeaway-label">Winter-pattern context</span><span class="qualifier qualifier--'+esc(value.qualifier.tone)+'">'+esc(value.qualifier.label)+'</span><h3>'+esc(value.title)+'</h3><p>'+esc(value.body)+'</p><p class="qualifier-note">'+esc(value.qualifier.note)+'</p>';
   }
   $('context-date-enso').textContent=e?.period?'Based on '+e.period+' observations':'Waiting for observations';
   $('context-date-polar').textContent=p?.date?'Analysis: '+date(p.date):'Waiting for observations';
