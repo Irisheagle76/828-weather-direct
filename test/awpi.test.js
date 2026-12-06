@@ -45,7 +45,7 @@ test('RONI parser keeps observation period and excludes unfinished seasons', () 
 test('Niño parser uses anomaly, not SST', () => assert.equal(parseNino('YR MON NINO1 ANOM NINO3 ANOM NINO4 ANOM NINO34 ANOM\n2026 10 25 1 26 2 27 1 28 2.4', now).value, 2.4));
 test('failed refresh preserves original timestamps and explicitly marks stale', async () => {
   const previous = { generatedAt: now.toISOString(), days: [{ date: '2026-11-09' }], summary: { cold: 20 } };
-  const store = { get: async () => previous, set: async () => assert.fail('must not replace last successful data') };
+  const store = { get: async () => previous, set: async (key, value) => { if (key === 'latest') { assert.equal(value.generatedAt, previous.generatedAt); assert.deepEqual(value.summary, previous.summary); } } };
   const value = await buildAssessment({ now, store, fetcher: async () => { throw new Error('offline'); } });
   assert.equal(value.status, 'stale'); assert.equal(value.generatedAt, previous.generatedAt); assert.equal(value.summary.cold, 20);
 });

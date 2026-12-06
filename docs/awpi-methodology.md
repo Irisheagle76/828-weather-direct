@@ -1,4 +1,4 @@
-# Asheville Winter Pattern Index 1.0 Experimental
+# Asheville Winter Pattern Index 1.2 Experimental
 
 This release integrates a new `/awpi.html` page, `/api/router?route=awpi/current` and authenticated `/api/router?route=awpi/refresh` into the existing site. It uses NOAA GEFS ensemble forecasts delivered by Open-Meteo and NOAA CPC observations. It is not a reproduction of the historical teleconnection regression model.
 
@@ -46,3 +46,25 @@ Run the AWPI tests and the full repository suite, check actual upstream response
 ## Homepage release — November 10, 2026
 
 The homepage introduces AWPI with a compact winter-pattern card and a link to the complete outlook. All three indicators refer to the same date: the highest daily snow-support score, breaking ties by cold support and then earliest date. This is a highlight, not a prediction of an event. Saved assessments retain their original timestamps; missing and stale guidance are explicitly labeled. The full page retains daily scores, timing, confidence, source freshness, and experimental-method limitations.
+
+## Version 1.2 — measured atmospheric diagnostics
+
+The former ENSO-expression and polar-stratosphere placeholders are replaced with calculated, dated observational context. These do not modify the local ensemble support scores.
+
+### Tropical and North American expression
+
+NOAA CPC equatorial SOI (https://www.cpc.ncep.noaa.gov/data/indices/reqsoi.for) and central-Pacific OLR anomalies (https://www.cpc.ncep.noaa.gov/data/indices/cpolr.mth.91-20.ascii) are compared only for the same completed month as Niño 3.4. Missing sentinels and unfinished months are excluded. Positive ocean anomalies, negative equatorial SOI and negative OLR anomalies support warm-phase alignment; opposite signs support cold-phase alignment. Display thresholds are ±0.5°C SST, ±0.5 standardized SOI units and ±5 W/m² OLR. They are explicit experimental interpretation rules, not an official ENSO determination. Two atmospheric fields cannot establish the complete ENSO circulation.
+
+A continuous seven-day PNA mean provides separate North American context (±0.5 display threshold). Positive PNA is broadly associated with warm ENSO and negative PNA with cold ENSO, but this comparison does not prove attribution or diagnose a jet-stream map. Monthly tropical and daily PNA periods are separately labeled.
+
+### Polar vortex and vertical response
+
+NASA's documented request service (https://acd-ext.gsfc.nasa.gov/Data_services/met/ann_data.html; https://acd-ext.gsfc.nasa.gov/Data_services/met/ann_data_help.html) supplies daily analyzed zonal-mean winds at 60°N and polar-cap temperatures over 60–90°N at 10, 50 and 100 hPa. The service uses MERRA-2 with a near-real-time GEOS supplement. Requests cover only the last 45 completed UTC dates. Column variables, hemisphere, pressure order and units are validated; malformed and physically invalid values are rejected. Kelvin is converted to Celsius for display. Seven-day changes require an exact date pair.
+
+A negative 10-hPa wind is described as easterly; the winter reversal flag is limited to November–March. It is not a formal major-SSW classification: event separation, seasonal recovery, temperature-gradient and persistence criteria are not evaluated. Warming/weakening is flagged when seven-day 10-hPa wind change is ≤−5 m/s and temperature change ≥5°C. A concurrent lower-level response requires both 50 and 100 hPa wind changes ≤−2 m/s and temperature changes ≥2°C. These are unvalidated display thresholds, not a calibrated coupling index. Simultaneous changes do not establish downward propagation or surface causality; AO is displayed separately. No Asheville snow/cold probability follows automatically.
+
+### Freshness and outages
+
+Monthly atmospheric observations are cached for 24 hours and stale after 65 days; polar observations are cached for six hours and stale after three days. Old measurements retain their original dates and lose current interpretation. NASA transport errors retry once. Missing atmospheric feeds can trigger a new assessment after five minutes rather than waiting three hours. Atmospheric source results may update even if the local ensemble fails; the prior local score calculation timestamp is preserved.
+
+The browser checks every five minutes, every 20 seconds while a refresh is pending, and retries after one minute on a failure. A button checks the current assessment without bypassing upstream cache limits. Returning to a visible tab can initiate another check. Refresh failures are stored separately from the successful calculation, returned on later reads, and subject to a five-minute retry backoff. API failure/pending responses bypass CDN caching.
