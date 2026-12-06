@@ -65,3 +65,11 @@ summary{cursor:pointer;font-weight:bold;font-size:14px;color:#214d6d}summary:hov
 @media(prefers-reduced-motion:reduce){.score-card{transition:none}.score-card:hover{transform:none}}
 
 #refresh-awpi{margin:16px 0 0;padding:10px 16px;background:#143a53;color:white;border:0;border-radius:8px;font:inherit;cursor:pointer}#refresh-awpi:focus-visible{outline:3px solid #087dc1;outline-offset:3px}.context-grid h3{font-size:18px;margin:24px 0 12px}.context-grid .table-scroll{max-width:100%}.context-grid table{font-size:12px}.context-grid details{margin-top:18px}
+
+.context-grid{align-items:start}
+.panel-takeaway{margin:20px 0 12px;padding:20px 22px;background:#eaf4fa;border:1px solid #c9dfed;border-left:5px solid #137db0;border-radius:12px}
+.panel-takeaway .takeaway-label{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#36627d}
+.context-grid .panel-takeaway h3{font-size:25px;line-height:1.25;color:#12394f;margin:9px 0 12px;letter-spacing:-.02em}
+.panel-takeaway p{margin:0;font-size:15px;line-height:1.65;color:#344e5e}
+.context-date{font-size:12px;color:var(--muted);margin:10px 0}
+@media(max-width:600px){.panel-takeaway{padding:18px}.context-grid .panel-takeaway h3{font-size:23px}}

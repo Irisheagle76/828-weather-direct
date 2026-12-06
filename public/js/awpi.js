@@ -1,3 +1,4 @@
+import { panelTakeaways } from './awpi-takeaways.js';
 import { startAssessmentRefresh } from './awpi-refresh.js';
 const $ = id => document.getElementById(id);
 const finite = n => typeof n === 'number' && Number.isFinite(n);
@@ -42,6 +43,13 @@ function durationText(p) {
 
 function atmosphericPanels(data) {
   const e=data.ensoExpression, p=data.stratosphere;
+  const takeaways=panelTakeaways(data);
+  for(const [key,value] of Object.entries(takeaways)) {
+    $('takeaway-'+key).innerHTML='<span class="takeaway-label">What it means</span><h3>'+esc(value.title)+'</h3><p>'+esc(value.body)+'</p>';
+  }
+  $('context-date-enso').textContent=e?.period?'Based on '+e.period+' observations':'Waiting for observations';
+  $('context-date-polar').textContent=p?.date?'Analysis: '+date(p.date):'Waiting for observations';
+
   const detail = (label,value,note='') => '<div class="reading"><div>'+esc(label)+'<small>'+esc(note)+'</small></div><b>'+esc(value)+'</b></div>';
   $('enso-expression').innerHTML = e ? '<h3>'+esc(e.headline)+'</h3><p class="muted">'+esc(e.status)+' · Matched month: '+esc(e.period||'Unavailable')+'</p>'+
     detail('Equatorial SOI',signed(e.pressure?.value),'Standardized pressure contrast')+
@@ -61,6 +69,7 @@ export function render(data) {
   $('status').textContent = data.stale || data.status === 'stale' ? 'STALE GUIDANCE — The last successful assessment is shown with its original dates. A refresh failed or the forecast is out of date.' : data.status === 'unavailable' ? 'Forecast unavailable — missing values are not treated as zero.' : data.status === 'partial' ? 'Partial guidance — some daily scores are unavailable. Review source freshness below.' : 'Experimental ensemble guidance · Scores are not probabilities · Confidence decreases with lead time';
   if (data.refreshing) $('status').textContent += ' · Updating in the background; the saved calculation time still applies.';
   if (data.refreshError) $('status').textContent += ' · Latest refresh failed; retained guidance has not been recalculated.';
+  const expanded = [...document.querySelectorAll('.context-grid details[open]')].map(el => el.id).filter(Boolean);
   atmosphericPanels(data);
   $('narrative').textContent = data.narrative || 'Current ensemble guidance is unavailable.';
   $('cards').innerHTML = components.map(([key, title, detail]) => `<article class="score-card ${key}"><h2>${title}</h2><div class="score">${number(data.summary?.[key])}<small> / 100</small></div><div class="category">${category(data.summary?.[key])}</div><div class="meter"><span style="width:${finite(data.summary?.[key]) ? data.summary[key] : 0}%"></span></div><p>${detail}<br>Strongest daily support in 14 days</p><p class="peak-callout"><strong>${esc(peakText(data.peaks?.[key]))}</strong></p><p>${esc(durationText(data.peaks?.[key]))}</p></article>`).join('');
@@ -72,6 +81,7 @@ export function render(data) {
   $('enso').innerHTML = [['roni','RONI (3-month relative anomaly)'],['nino34','Niño 3.4 (monthly anomaly)']].map(([key, title]) => { const s = sources[key]; return `<div class="reading"><div>${title}<small>${esc(s?.data?.period || 'No observation')} · ${esc(s?.status || 'unavailable')}</small></div><b>${signed(s?.data?.value)} °C</b></div>`; }).join('') + `<p>${esc(sources.roni?.data?.classification || 'Classification unavailable')}</p><p class="muted">RONI change from previous season: ${signed(sources.roni?.data?.value - sources.roni?.data?.previous)} °C. Recent values may be revised.</p>`;
   $('teleconnections').innerHTML = ['ao','nao','pna'].map(key => { const s = sources[key]; return `<div class="reading"><div>${key.toUpperCase()}<small>${esc(s?.data?.date ? date(s.data.date) : 'No observation')} · ${esc(s?.status || 'unavailable')}</small></div><b>${signed(s?.data?.value)}</b></div>`; }).join('');
   $('trends').innerHTML = (data.trends || [1,3,7].map(lagDays => ({ lagDays, delta: {} }))).map(t => `<div class="reading"><div>${t.lagDays} day${t.lagDays === 1 ? '' : 's'} ago<small>${t.overlapDays || 0} shared forecast dates</small></div><div>${components.map(([key, title]) => `${title.split(' ')[0]} ${signed(t.delta?.[key])}`).join('<br>')}</div></div>`).join('') + (data.persistence !== 'durable' ? '<p class="muted">Persistent history is unavailable in this environment.</p>' : '');
+  for (const id of expanded) { const el=$(id); if(el) el.open=true; }
   $('sources').innerHTML = Object.entries(sources).map(([key, s]) => `<div><a href="${esc(s.infoUrl || s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.name || (key === 'ensemble' ? 'NOAA GEFS via Open-Meteo' : `NOAA CPC ${key.toUpperCase()}`))}</a><span class="source-status">${esc(s.status === 'ok' ? 'Available' : s.status)} · Retrieved ${esc(s.retrievedAt ? date(s.retrievedAt) : 'No successful retrieval')}</span>${s.data?.date ? `<br>Observation period ends ${esc(date(s.data.date))}` : ''}</div>`).join('') || '<p>No sources could be retrieved.</p>';
 }
 
