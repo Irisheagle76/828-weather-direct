@@ -19,7 +19,8 @@
   <title>I-26 Connector Center | 828 Weather Direct</title>
   <link rel="preconnect" href="https://unpkg.com" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIINfQ3ynHT9tUiN7ZBxiDHdIwAzJbDss0=" crossorigin="" />
-  <link rel="stylesheet" href="/css/i26-connector.css?v=20260826-featured-cameras" />
+  <link rel="stylesheet" href="/css/i26-connector.css?v=20261211-composer" />
+  <link rel="stylesheet" href="/css/i26-rich-text.css?v=20261211" />
   <link rel="stylesheet" href="/css/brand-lockup.css?v=20260805-brand2" />
   <link rel="stylesheet" href="/css/site-chrome.css?v=20261107-mountain-header" />
   <script defer src="/js/site-chrome.js?v=20261107-mountain-header"></script>
@@ -97,7 +98,7 @@
         <aside class="project-facts" aria-label="Project facts">
           <div><strong>About 7 miles</strong><span>I-26, I-240, I-40, and Riverside Drive</span></div>
           <div><strong>$1.8 billion</strong><span>Estimated overall project funding</span></div>
-          <div><strong>Late 2031</strong><span>Current target for overall completion</span></div>
+          <div><strong>Late 2031</strong><span>North section completion target; other section schedules vary</span></div>
         </aside>
       </div>
     </section>
@@ -132,15 +133,32 @@
         <div>
           <div class="kicker">Latest official updates</div>
           <h2>Project news desk</h2>
+          <p class="map-intro">Project facts reviewed <time datetime="2026-12-11">December 11, 2026</time>. Live traffic feeds update separately.</p>
           <p class="map-intro">Manual Connector updates, NCDOT releases, project notes, and media from the 828 Weather Direct admin desk.</p>
         </div>
       </div>
       <div class="news-list connector-news-list" id="connectorNewsList">
-        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-04-23-interstate-26-connector-groundbreaking.aspx" target="_blank" rel="noopener noreferrer"><time>April 23, 2026</time><strong>NCDOT breaks ground on the I-26 Connector</strong><span>Major milestone for the north and south sections.</span></a>
-        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/04-10-26-i-26-ramp-closures.aspx" target="_blank" rel="noopener noreferrer"><time>April 10, 2026</time><strong>Ramp closures announced</strong><span>Riverside Drive, Hill Street, and Patton Avenue access changes.</span></a>
-        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-03-26-i-26-connector-federal-approval.aspx" target="_blank" rel="noopener noreferrer"><time>March 26, 2026</time><strong>Federal approval clears north section</strong><span>Construction allowed to advance under the revised design.</span></a>
-        <a href="https://828newsnow.com/news/228822-were-building-it-inside-massive-i-26-connector-project-in-asheville/" target="_blank" rel="noopener noreferrer"><time>Local explainer</time><strong>Inside the massive Connector project</strong><span>Overview of sections, funding, schedule, and community changes.</span></a>
+        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-12-10-i-26-connector-west-awarded.aspx" target="_blank" rel="noopener noreferrer"><time datetime="2026-12-10">December 10, 2026</time><strong>West section contract awarded</strong><span>Webber LLC awarded $269.2 million contract; work expected to begin in January 2027 following contract execution.</span></a>
+        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-11-06-i-26-connector-6-months.aspx" target="_blank" rel="noopener noreferrer"><time datetime="2026-11-06">November 6, 2026</time><strong>North section foundations take shape</strong><span>Bridge foundations, retaining walls, and traffic shifts advance; North section completion remains targeted for late 2031.</span></a>
+        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-10-28-i-26-connector-causeway.aspx" target="_blank" rel="noopener noreferrer"><time datetime="2026-10-28">October 28, 2026</time><strong>French Broad River causeway work expands</strong><span>Temporary construction access will remain in some form through 2029. River users should review NCDOT guidance.</span></a>
       </div>
+    </section>
+
+    <section class="page-section" aria-labelledby="constructionNotesTitle">
+      <div class="section-heading"><div><div class="kicker">Construction notes</div><h2 id="constructionNotesTitle">Road and river impacts</h2></div></div>
+      <div class="news-list">
+        <a hidden data-notice-expires="2026-12-18T00:00:00-05:00" href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-12-7-slow-roll-i-26-connector.aspx" target="_blank" rel="noopener noreferrer">
+          <time datetime="2026-12-07">December 7, 2026 notice &bull; Expires December 18</time>
+          <strong>Intermittent blasting-related slow rolls before the holidays</strong>
+          <span>NCDOT anticipates intermittent impacts near I-26 mile 26.5, south of Broadway Street, and Riverside Drive. The December 8&ndash;9 events have passed. Blasting pauses beginning December 18 and is expected to resume after New Year&rsquo;s; verify new dates with NCDOT and DriveNC.</span>
+        </a>
+        <a href="https://www.ncdot.gov/news/press-releases/Pages/2026/2026-10-28-i-26-connector-causeway.aspx" target="_blank" rel="noopener noreferrer">
+          <time datetime="2026-10-28">October 28, 2026 river update</time>
+          <strong>French Broad River construction access and restricted passage</strong>
+          <span>The temporary causeway will remain in some form through 2029. NCDOT advises tubers to avoid the construction area. Its October notice identifies Craven Street as the take-out during unfavorable river conditions, with daytime portage to Pearson Bridge Road arranged using the number posted at the ramp. Follow current signs and official guidance; construction phases and river conditions change.</span>
+        </a>
+      </div>
+      <p class="map-intro"><a href="https://www.ncdot.gov/projects/asheville-i-26-connector/Pages/river-safety.aspx" target="_blank" rel="noopener noreferrer">NCDOT river safety guidance</a> &bull; <a href="/water.html">Local water conditions</a></p>
     </section>
 
     <section class="page-section camera-section" id="cameras">
@@ -208,18 +226,18 @@
         <div>
           <div class="kicker">Connector map</div>
           <h2>Project plan and active traffic geography</h2>
-          <p class="map-intro">This map overlays the official ArcGIS <em>New DOT RW - 2018 Plan</em> layer with active DriveNC records near the I-26 Connector work area.</p>
+          <p class="map-intro">This map combines a historical 2018 right-of-way reference with active DriveNC records. The blue overlay is not the latest construction design. <a href="https://www.ncdot.gov/projects/asheville-i-26-connector/Pages/project-maps.aspx" target="_blank" rel="noopener noreferrer">View current NCDOT project maps</a>.</p>
         </div>
       </div>
       <div class="map-shell">
         <div id="connectorMap" aria-label="Map of active NCDOT traffic events near the I-26 Connector"></div>
         <aside class="map-key" aria-label="Map legend">
           <strong>Map key</strong>
-          <div><span class="plan-swatch"></span><b>New DOT RW - 2018 Plan</b><small>Official ArcGIS plan layer</small></div>
+          <div><span class="plan-swatch"></span><b>2018 historical reference</b><small>Not the latest construction design</small></div>
           <div><span class="closure-dot"></span><b>Closure</b><small>Active DriveNC record</small></div>
           <div><span class="work-dot"></span><b>Road work</b><small>Active DriveNC record</small></div>
         </aside>
-        <div class="map-note"><strong>About this map:</strong> The blue overlay uses the source ArcGIS <em>New DOT RW - 2018 Plan</em> layer, shown here as a visual guide to the future Connector construction area. DriveNC events are plotted from live NCDOT records when locations are available. <span id="projectPlanStatus">Loading plan features...</span> <a href="https://www.arcgis.com/apps/mapviewer/index.html?webmap=8edfbbb2600140a99596e628a706b70c" target="_blank" rel="noopener noreferrer">Open source ArcGIS map</a>.</div>
+        <div class="map-note"><strong>About this map:</strong> The blue overlay uses the ArcGIS <em>New DOT RW - 2018 Plan</em> layer as historical right-of-way reference. NCDOT received approval for revised North section plans in March 2026; this overlay should not be used to determine current construction boundaries. DriveNC events are plotted from live NCDOT records when locations are available. <span id="projectPlanStatus">Loading plan features...</span> <a href="https://www.arcgis.com/apps/mapviewer/index.html?webmap=8edfbbb2600140a99596e628a706b70c" target="_blank" rel="noopener noreferrer">Open source ArcGIS map</a>.</div>
       </div>
     </section>
 
@@ -231,7 +249,7 @@
       <div class="section-card-grid">
         <article><span>AA / AB</span><h3>Southern interchange work</h3><p>Initial I-26/I-40/I-240 interchange improvements and work along I-40 toward Smokey Park Highway.</p><b>Construction underway</b></article>
         <article><span>B / D</span><h3>North section</h3><p>New interstate across the French Broad River, Haywood Road and Broadway upgrades, plus Riverside Drive improvements.</p><b>Construction underway</b></article>
-        <article><span>AC</span><h3>I-240 widening</h3><p>I-240 upgrades from I-40 to Haywood Road, including the Brevard Road and Amboy Road interchanges.</p><b>Design and right-of-way</b></article>
+        <article><span>AC</span><h3>West section</h3><p>Widening I-26/I-240 from four to six lanes north of I-40 to Haywood Road, including Brevard Road and Amboy Road interchange upgrades. Webber LLC awarded $269.2 million contract; design and right-of-way acquisition complete, with utility relocation underway.</p><b>Contract awarded &bull; Expected start January 2027, following contract execution</b></article>
         <article><span>C</span><h3>Remaining interchange work</h3><p>Additional work at I-40, I-26/I-240, Brevard Road, and Smokey Park Highway.</p><b>Funding schedule pending</b></article>
       </div>
     </section>
@@ -243,8 +261,10 @@
           <li class="complete"><time>June 2024</time><div><strong>North section contract awarded</strong><p>Archer-Wright Joint Venture selected for Sections B and D.</p></div></li>
           <li class="complete"><time>March 26, 2026</time><div><strong>Federal approval received</strong><p>Updated north-section plans cleared to move forward.</p></div></li>
           <li class="complete"><time>April 23, 2026</time><div><strong>Groundbreaking</strong><p>NCDOT marked the formal start of Connector construction.</p></div></li>
-          <li><time>2026 onward</time><div><strong>Major construction and traffic shifts</strong><p>Bridge, interchange, ramp, utility, and corridor work progresses in phases.</p></div></li>
-          <li><time>Late 2031</time><div><strong>Target completion</strong><p>Current overall completion target for the funded Connector program.</p></div></li>
+          <li class="complete"><time datetime="2026-11-06">November 6, 2026</time><div><strong>North section progress report</strong><p>NCDOT reported bridge foundations, retaining walls, and traffic shifts underway. Roughly 15% of the initial drilled piers were complete as of this report; this is not the percentage of the overall project completed.</p></div></li>
+          <li class="complete"><time datetime="2026-12-10">December 10, 2026</time><div><strong>West section contract announced</strong><p>NCDOT announced the $269.2 million award to Webber LLC for Section AC.</p></div></li>
+          <li><time datetime="2027-01">January 2027</time><div><strong>Expected West section construction start</strong><p>Work may begin following execution of the contract; traffic changes will be announced by NCDOT.</p></div></li>
+          <li><time>Late 2031</time><div><strong>North section target completion</strong><p>NCDOT reaffirmed this target in November 2026. Other section schedules vary; Section C has no finalized construction schedule.</p></div></li>
         </ol>
       </div>
     </section>
@@ -276,6 +296,6 @@
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="/js/i26-connector.js?v=20260826-featured-cameras"></script>
+  <script type="module" src="/js/i26-connector.js?v=20261211-composer"></script>
 </body>
 </html>

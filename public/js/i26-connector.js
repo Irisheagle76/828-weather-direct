@@ -1,3 +1,6 @@
+import { sanitizeConnectorHtml as sanitizeNewsHtml } from "./i26-rich-text.js?v=20261211";
+import { refreshDatedNotices } from "./i26-notices.js";
+
 const ROUTE_BASE = "/api/router?route=";
 const ASHEVILLE = { lat: 35.5951, lon: -82.5515 };
 const CONNECTOR_PLAN_LAYER = {
@@ -64,34 +67,6 @@ function formatRelativeTime(value) {
   return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
 }
 
-function sanitizeNewsHtml(html = "") {
-  const template = document.createElement("template");
-  template.innerHTML = String(html || "");
-  const allowedTags = new Set(["A", "B", "BR", "EM", "I", "LI", "OL", "P", "STRONG", "U", "UL"]);
-  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_ELEMENT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-
-  nodes.forEach((node) => {
-    if (!allowedTags.has(node.tagName)) {
-      node.replaceWith(...Array.from(node.childNodes));
-      return;
-    }
-
-    Array.from(node.attributes).forEach((attr) => {
-      if (node.tagName === "A" && attr.name === "href" && /^https?:\/\//i.test(attr.value)) return;
-      node.removeAttribute(attr.name);
-    });
-
-    if (node.tagName === "A") {
-      node.target = "_blank";
-      node.rel = "noopener noreferrer";
-    }
-  });
-
-  return template.innerHTML;
-}
-
 function initMap() {
   if (!window.L) return;
   map = L.map("connectorMap", { scrollWheelZoom: false }).setView([35.586, -82.582], 12);
@@ -120,7 +95,7 @@ async function loadConnectorPlanLayer() {
         weight: 2
       },
       onEachFeature: (_feature, featureLayer) => {
-        featureLayer.bindPopup(`<strong>${escapeHtml(CONNECTOR_PLAN_LAYER.name)}</strong><br>Official ArcGIS right-of-way plan geometry.`);
+        featureLayer.bindPopup(`<strong>${escapeHtml(CONNECTOR_PLAN_LAYER.name)}</strong><br>Historical right-of-way reference; not the latest construction design.`);
       }
     }).addTo(connectorPlanLayer);
 
@@ -515,7 +490,7 @@ function renderConnectorNews(items = []) {
         <span>${escapeHtml(item.label || "Connector update")}</span>
       </div>
       <h3>${escapeHtml(item.title || "Connector update")}</h3>
-      <div class="connector-news-text">${sanitizeNewsHtml(item.text || "")}</div>
+      <div class="connector-news-text connector-rich-text">${sanitizeNewsHtml(item.text || "")}</div>
       ${item.sourceUrl ? `<a class="connector-news-source" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.sourceLabel || "Read more")}</a>` : ""}
     </article>
   `).join("");
@@ -631,6 +606,8 @@ async function loadWeather() {
   }
 }
 
+refreshDatedNotices();
+setInterval(() => refreshDatedNotices(), 60_000);
 initConnectorImageLightbox();
 initMap();
 startCameraRefresh();
