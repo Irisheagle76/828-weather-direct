@@ -1,6 +1,7 @@
 import {riverGraph,compactDial,compactTrend} from './dashboard-graphs.js';
 import {renderWatershed} from './watershed.js';
-import {dashboardModel,finite,freshness} from './dashboard-model.js';
+import {change} from "./rules.js";
+import {assess,dashboardModel,finite,freshness} from './dashboard-model.js';
 import {compass} from './tempest-card.js';
 const $=id=>document.getElementById(id),put=(id,v)=>$(id).textContent=v;
 const number=(v,n=2)=>finite(v)?v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
@@ -10,6 +11,15 @@ function stamp(id,state,t){const age=t?Math.max(0,Math.floor((Date.now()-new Dat
 function panel(name,state,attention=false){const p=document.querySelector('.'+name);p.dataset.state=state;p.dataset.attention=String(attention);}
 function render(d){
  const m=dashboardModel(d),{o,rain}=m;
+ const summary=assess(m);
+ $('overview').dataset.tone=summary.tone;
+ put('classification',summary.kind);put('headline',summary.title);put('assessment',summary.detail);
+ put('trend','River · '+summary.trend);put('assessed','Assessment updated '+time(Date.now()));
+ const flowChange=m.flowState==='current'?change((d.river?.flow||[]).filter(p=>finite(p.v)&&finite(p.t)&&p.t<=Date.now()).sort((a,b)=>a.t-b.t),1):null;
+ put('flow-context',flowChange?'Over the last measured hour, flow '+(flowChange.value===0?'held steady.':(flowChange.value>0?'increased':'decreased')+' by '+number(Math.abs(flowChange.value),1)+' ft³/s.'):'Hourly flow comparison unavailable.');
+ put('technical-readings','Biltmore Tempest 237451 · Sea-level pressure '+number(o.seaLevelPressureMb,1)+' mb · Solar radiation '+number(o.solarRadiationWm2,0)+' W/m² · UV index '+number(o.uvIndex,1)+' · Observed '+time(o.observedAt));
+ put('source-times','River observations via '+(d.river?.source||'USGS / NOAA')+' · '+time(m.stage?.t)+' · Biltmore Tempest · '+time(o.observedAt)+' · NWS alerts checked '+time(d.alerts?.fetchedAt)+' · All times Eastern.');
+
  document.querySelectorAll('.river-source').forEach(node=>node.textContent=d.river?.fallback?'NOAA/NWS · Backup observations':'USGS · Biltmore');
  for(const id of ['huntington','jcc']){
   const source=d.stations?.find(station=>station.id===id),obs=source?.observation||{},state=freshness(source,obs.observedAt,600000);

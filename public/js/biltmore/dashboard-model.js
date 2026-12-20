@@ -27,3 +27,31 @@ export function dashboardModel(d={},now=Date.now()) {
  riverAttention:riverState==='current'&&finite(cats?.action)&&stage.v>=cats.action,
  lightningAttention:weatherState==='current'&&(recentStrike||(finite(o.lightningStrikes1h)&&o.lightningStrikes1h>0))};
 }
+
+export function assess(m,now=Date.now()){
+ const recent=m.riverState==='current'&&now-m.stage.t<=2*3600000;
+ const level=recent?m.stage.v:null;
+ const {action,minor}=m.cats||{};
+ const marks=finite(action)&&finite(minor)&&minor>action;
+ const peak=m.forecast.units==='ft'?m.peak:null;
+ const changeFt=recent?m.delta?.value:null;
+ const trend=!finite(changeFt)?'Trend unavailable':changeFt>.02?'Rising':changeFt<-.02?'Falling':'Nearly steady';
+ const warning=m.alerts.find(a=>/warning/i.test(a.event));
+ const alert=warning||m.alerts[0];
+ const flood=recent&&marks&&level>=minor;
+ const elevated=recent&&marks&&level>=action;
+ const expected=marks&&finite(peak)&&peak>=action;
+ const limited=!recent||!marks||!finite(changeFt)||!finite(peak)||m.alertState!=='current'||!finite(m.rate)||m.weatherState!=='current';
+ let title='The river is below action stage.',kind='Quiet conditions',tone='normal';
+ if(flood){title='The river is at or above flood stage.';kind='Flood stage reached';tone='danger';}
+ else if(alert){title=alert.event+' in effect.';kind='Official NWS alert';tone=warning?'danger':'watch';}
+ else if(elevated||expected||m.lightningAttention||m.rate>=.3||trend==='Rising'){
+  kind='Situation to watch';tone='watch';
+  title=elevated?'The river has reached action stage.':expected?'NOAA forecasts a rise to '+(peak>=minor?'flood':'action')+' stage.':m.lightningAttention?'Lightning was detected recently.':m.rate>=.3?'Rain is falling at the village station.':'The river is rising.';
+ }else if(limited){kind='Limited information';tone='limited';title='Some readings need an update.';}
+ else if(m.rate>0){kind='Rain at the station';title='Rain is falling in Biltmore Village.';}
+ else if(trend==='Falling'){kind='River receding';title='The river is falling below action stage.';}
+ const river=!recent?'A recent river reading is unavailable.':!marks?'River thresholds are unavailable.':'The gauge is '+Math.abs(level-minor).toFixed(2)+' ft '+(level>=minor?'at or above':'below')+' flood stage.';
+ const next=warning||flood?'Follow local emergency instructions and avoid flooded roads.':!finite(peak)?'The river forecast is unavailable.':marks&&peak>=action?'Check the forecast timing below and monitor official warnings.':marks?'NOAA’s river forecast stays below action stage.':'Check NOAA for the latest outlook.';
+ return {kind,title,tone,trend:trend+(finite(changeFt)?' · past hour at gauge':''),detail:river+' '+next};
+}
