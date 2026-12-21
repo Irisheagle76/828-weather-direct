@@ -9,6 +9,7 @@ const routes = {
   "mobile/feelscore-map": () => import("../lib/api-routes/mobile/feelscore-map.js"),
   "asheville-spread": () => import("../lib/api-routes/asheville-spread.js"),
   "admin/login": () => import("../lib/api-routes/admin/login.js"),
+  "admin/pipeline-health": () => import("../lib/api-routes/admin/pipeline-health.js"),
   "admin/logout": () => import("../lib/api-routes/admin/logout.js"),
   "alerts/clear": () => import("../lib/api-routes/alerts/clear.js"),
   "alerts/latest": () => import("../lib/api-routes/alerts/latest.js"),
