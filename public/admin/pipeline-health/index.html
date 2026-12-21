@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Data Pipeline Health | 828 Weather Direct</title>
+  <link rel="stylesheet" href="/admin/pipeline-health/health.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">828</span><span>WEATHER DIRECT <small>PRIVATE OPERATIONS</small></span></div>
+    <a class="nav" href="/admin/index.html">← Admin home</a>
+  </header>
+  <main>
+    <div class="intro">
+      <div>
+        <div class="eyebrow"><span class="target-dot"></span> PRODUCTION · AVLWEATHER.COM</div>
+        <h1>Data pipeline health</h1>
+        <p>Check whether actual weather data is reaching the public site — not just whether refresh jobs ran.</p>
+      </div>
+      <div class="controls">
+        <button id="refresh" type="button">↻ Check now</button>
+        <label class="auto"><input id="auto" type="checkbox"> Auto-check every 5 min</label>
+      </div>
+    </div>
+    <div id="message" class="message" role="status" aria-live="polite">Waiting for the first production check…</div>
+    <section class="overview" aria-label="Health summary">
+      <div class="overview-main" id="overall" data-state="unknown">
+        <span class="metric-label">Overall data health</span>
+        <strong id="overallTitle">Checking…</strong>
+        <p id="overallDetail">Source times and availability will be evaluated separately.</p>
+        <div id="segments" class="segments" aria-hidden="true"></div>
+      </div>
+      <div class="metric"><span class="metric-label">Healthy</span><strong id="healthy" class="green">–</strong><small>Fresh &amp; usable</small></div>
+      <div class="metric"><span class="metric-label">Needs attention</span><strong id="attention" class="amber">–</strong><small>Failed, stale or degraded</small></div>
+      <div class="metric"><span class="metric-label">Unverified</span><strong id="unknown" class="neutral">–</strong><small>Missing freshness evidence</small></div>
+      <div class="metric"><span class="metric-label">Expected</span><strong id="expected" class="neutral">–</strong><small>Normal non-operating state</small></div>
+    </section>
+    <section id="priority" class="priority" aria-labelledby="priorityTitle">
+      <div class="section-heading"><h2 id="priorityTitle">Needs attention</h2><span id="priorityCount">–</span></div>
+      <div id="priorityList" class="priority-list"><p class="muted">Waiting for results.</p></div>
+    </section>
+    <section class="checks-section" aria-labelledby="checksTitle">
+      <div class="section-heading check-heading">
+        <div><h2 id="checksTitle">Production checks</h2><p class="muted">All displayed times are Eastern. Age is measured when the check completed.</p></div>
+        <label class="filter"><span>Show</span><select id="filter"><option value="all">All checks</option><option value="attention">Needs attention</option><option value="unknown">Unverified</option><option value="healthy">Healthy</option><option value="expected">Expected</option></select></label>
+      </div>
+      <div id="checks" aria-busy="true"></div>
+    </section>
+    <footer>
+      Read-only, on-demand monitoring of public production payloads. Session counters reset when this page is reloaded. No background monitoring or deployment changes. An HTTP success does not establish freshness, and API checks do not guarantee browser rendering.
+    </footer>
+  </main>
+  <script type="module" src="/admin/pipeline-health/health.js"></script>
+</body>
+</html>
