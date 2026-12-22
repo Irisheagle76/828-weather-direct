@@ -1,7 +1,7 @@
 import {riverGraph,compactDial,compactTrend} from './dashboard-graphs.js';
 import {renderWatershed} from './watershed.js';
 import {change} from "./rules.js";
-import {assess,dashboardModel,finite,freshness} from './dashboard-model.js';
+import {assess,dashboardModel,finite,freshness,alertWindowLabel} from './dashboard-model.js';
 import {compass} from './tempest-card.js';
 const $=id=>document.getElementById(id),put=(id,v)=>$(id).textContent=v;
 const number=(v,n=2)=>finite(v)?v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
@@ -10,8 +10,8 @@ function value(id,v,unit,n=2){const node=$(id);node.replaceChildren(document.cre
 function stamp(id,state,t){const age=t?Math.max(0,Math.floor((Date.now()-new Date(t).getTime())/60000)):null;put(id,(state==='current'?'Observed ':state==='stale'?'OUT OF DATE · Last observed ':'UNAVAILABLE · ')+(t?time(t)+(finite(age)?' · '+(age<60?age+' min ago':Math.floor(age/60)+'h '+age%60+'m ago'):''):'No observation'));$(id).dataset.state=state;}
 function panel(name,state,attention=false){const p=document.querySelector('.'+name);p.dataset.state=state;p.dataset.attention=String(attention);}
 function render(d){
- const m=dashboardModel(d),{o,rain}=m;
- const summary=assess(m);
+ const now=Date.now(),m=dashboardModel(d,now),{o,rain}=m;
+ const summary=assess(m,now);
  $('overview').dataset.tone=summary.tone;
  put('classification',summary.kind);put('headline',summary.title);put('assessment',summary.detail);
  put('trend','River · '+summary.trend);put('assessed','Assessment updated '+time(Date.now()));
@@ -59,9 +59,8 @@ function render(d){
  panel('lightning',m.weatherState,m.lightningAttention);stamp('lightning-stamp',m.weatherState,o.observedAt);
  const alerts=$('alerts');alerts.replaceChildren();document.querySelector('.alert-strip').dataset.state=m.alertState!=='current'?'unavailable':m.alerts.length?'warning':'current';
  if(m.alertState!=='current')alerts.textContent='Alert feed unavailable or out of date. Check NWS directly.';
- else if(!m.alerts.length)alerts.textContent='No active alerts returned for this location · Checked '+time(d.alerts.fetchedAt);
- for(const a of m.alerts){const detail=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p');summary.textContent=a.event+' · Until '+time(a.expires);p.textContent=a.headline+'\n\n'+(a.description||'');detail.append(summary,p);alerts.append(detail);}
- const now=Date.now();
+ else if(!m.alerts.length)alerts.textContent='No current or upcoming alerts returned for this location · Checked '+time(d.alerts.fetchedAt);
+ for(const a of m.alerts){const detail=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p');summary.textContent=a.event+' · '+alertWindowLabel(a,time,now);p.textContent=a.headline+'\n\n'+(a.description||'');detail.append(summary,p);alerts.append(detail);}
  $('history-chart').innerHTML=riverGraph(m.points,{start:now-86400000,end:now,categories:m.cats});
  put('history-status', 'Gauge height in feet · '+(m.riverState==='current'?'Latest observation: ':m.riverState.toUpperCase()+' · Last observation: ')+time(m.stage?.t));
  const future=m.forecastState==='current'&&m.forecast.units==='ft'?(m.forecast.points||[]).filter(p=>p.t>=now):[];
