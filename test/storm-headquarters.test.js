@@ -5,6 +5,14 @@ import { readFile } from 'node:fs/promises';
 test('headquarters persists across ordinary Pulses, edits its gallery, and can be removed', async () => {
   const store = new Map();
   globalThis.__hqTestKv = {
+    mget: async (...keys) => keys.map(key => store.get(key) ?? null),
+    eval: async (_, [pin, history, cutoff], [expected, previous, next, time]) => {
+      assert.equal(expected, JSON.stringify(store.get(pin)));
+      assert.equal(previous, JSON.stringify(store.get(history)));
+      store.set(history, JSON.parse(next));
+      store.set(cutoff, Number(time));
+      return Number(store.delete(pin));
+    },
     get: async key => store.get(key),
     set: async (key, value) => store.set(key, value),
     del: async key => store.delete(key)
@@ -62,6 +70,22 @@ test('headquarters persists across ordinary Pulses, edits its gallery, and can b
     assert.equal(payload.fallback, true, 'no regular Pulse is fabricated from an event');
     assert.equal(payload.headquartersPost.title, 'Flood Watch Headquarters');
     assert.equal(payload.items.length, 1);
+    const timestamp = payload.headquartersPost.timestamp;
+    await publish({ title: 'Regular', text: 'Forecast', timestamp: timestamp - 1000 });
+    const latest = store.get('pulse:latest');
+    const action = { action: 'endEvent', timestamp };
+    for (const stale of [{ timestamp: timestamp - 1 }, { editedAt: 123 }]) {
+      await write({ method: 'POST', body: { ...action, ...stale } }, {
+        status(code) { assert.equal(code, 409); return this; }, json() {}
+      });
+      assert.equal(store.get('pulse:headquarters').timestamp, timestamp);
+    }
+    const ended = await publish(action);
+    assert.equal(ended.headquartersActive, false);
+    assert.equal(store.has('pulse:headquarters'), false);
+    assert.equal(store.get('pulse:event-ended-at'), ended.editedAt);
+    assert.deepEqual(store.get('pulse:history').find(item => item.headquarters), ended);
+    assert.equal(store.get('pulse:latest'), latest);
   } finally {
     delete globalThis.__hqTestKv;
   }

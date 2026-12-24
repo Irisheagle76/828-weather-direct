@@ -735,6 +735,8 @@
         </div>
         <p id="current-event-status">Checking current event…</p>
         <button type="button" id="edit-current-event" hidden>Edit current event headquarters</button>
+        <button type="button" id="end-event" hidden>End Event</button>
+        <p id="end-event-result" role="status"></p>
 
         <label for="hq-images">Post images or videos (up to 12)</label>
         <input type="file" id="hq-images" accept="image/*,video/*" multiple style="display:block" />
@@ -807,6 +809,39 @@ import { renderHeadquarters } from "/js/storm-headquarters.js";
 
   let headquartersGallery = [];
   let currentEvent = null;
+  const endEventBtn = document.getElementById('end-event');
+  const endResult = document.getElementById('end-event-result');
+  endEventBtn.addEventListener('click', async () => {
+    const event = currentEvent;
+    if (!event || publishBtn.disabled) return;
+    const resetEvent = publicationType.value === 'event' || editingTimestamp === event.timestamp;
+    const warning = resetEvent ? ' Unsaved event edits will be discarded.' : '';
+    if (!confirm('End “' + event.title + '”? It will leave the homepage and stay in the archive.' + warning)) return;
+    endEventBtn.disabled = publishBtn.disabled = true;
+    endResult.textContent = 'Ending event…';
+    try {
+      const res = await fetch('/api/router?route=tidbits/pulse-write', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'endEvent', timestamp: event.timestamp, editedAt: event.editedAt })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || 'Could not end the event.');
+      if (resetEvent) {
+        clearEditingPulse({ clearEditor: true });
+        clearDraft();
+      }
+      currentEvent = null;
+      endEventBtn.hidden = document.getElementById('edit-current-event').hidden = true;
+      document.getElementById('current-event-status').textContent = 'No event headquarters is currently visible.';
+      endResult.textContent = 'Event ended. Publish or update a regular Pulse to show it on the homepage.';
+    } catch (err) {
+      endResult.textContent = err.message;
+    } finally {
+      await loadPublishedPulses();
+      endEventBtn.disabled = publishBtn.disabled = false;
+    }
+  });
   const publicationType = document.getElementById('publication-type');
   const eventTitle = document.getElementById('event-title');
   function updatePublicationControls() {
@@ -1331,6 +1366,7 @@ import { renderHeadquarters } from "/js/storm-headquarters.js";
       currentEvent = data.headquartersPost || null;
       document.getElementById('current-event-status').textContent = currentEvent ? 'Current event: ' + currentEvent.title : 'No event headquarters is currently visible.';
       document.getElementById('edit-current-event').hidden = !currentEvent;
+      endEventBtn.hidden = !currentEvent;
       publishedPulses = Array.isArray(data.items) ? data.items.filter((item) => item && item.timestamp) : [];
       renderPublishedPulses();
       publishedListStatus.textContent = publishedPulses.length
@@ -1682,7 +1718,8 @@ function updateTimestamp() {
     if (!html) return;
     if (publicationType.value === 'event' && !eventTitle.value.trim()) { setStatus('Enter an event title before publishing', 'error'); eventTitle.focus(); return; }
 
-    publishBtn.disabled = true;
+    endEventBtn.disabled = publishBtn.disabled = true;
+    endResult.textContent = '';
     setStatus("Preparing...", "busy");
 
     try {
@@ -1767,7 +1804,7 @@ function updateTimestamp() {
       setStatus(err.message || "Error publishing Pulse", "error");
     }
 
-    publishBtn.disabled = false;
+    endEventBtn.disabled = publishBtn.disabled = false;
   });
 
   // -----------------------------
