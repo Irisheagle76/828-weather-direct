@@ -48,7 +48,9 @@ main .weather-body,main .lightning-body,main .details-grid{overflow-wrap:anywher
 main .forecast-graphic svg{max-height:310px}
 @media(min-width:800px){.river-row{grid-template-columns:2fr 3fr}.weather-row{grid-template-columns:1fr 1fr}.basin-row{grid-template-columns:3fr 2fr}.river-row .graphic-card{display:flex;flex-direction:column;justify-content:center}}
 @media(max-width:799px){main .weather-body,main .lightning-body{grid-template-columns:1fr}main .last-strike{border:0;padding:0}.masthead{flex-wrap:wrap}main .controls{flex-direction:row;max-width:none;align-items:center}main .camera-grid{grid-template-columns:1fr}main .weather-hero .value{font-size:56px}main .source-notes{display:block}main .comparison-grid{grid-template-columns:1fr}main #history-chart svg text,main #forecast-chart svg text{font:20px Arial}main .section-head{flex-wrap:wrap}}
-
 .overview #picture-heading{margin:0 0 16px;font-size:clamp(30px,4vw,44px);color:white}
 .overview .overview-top{border-top:1px solid #ffffff45;padding-top:14px}
 .overview #headline{margin:14px 0 8px;font-size:clamp(22px,3vw,32px);line-height:1.15;color:white}
+#load-progress{display:block;width:min(100%,26rem);height:7px;margin:18px 0;accent-color:#ffad51}
+#overview[aria-busy=true] #trend:empty{display:none}
+@media(prefers-reduced-motion:reduce){#load-progress{visibility:hidden}}

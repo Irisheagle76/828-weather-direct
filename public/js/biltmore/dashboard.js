@@ -69,9 +69,26 @@ function render(d){
  renderWatershed(d.radar,d.basin);
 }
 const cameras=[[4222,'Hendersonville Rd at Lodge St.'],[4218,'Biltmore Ave at Meadow Rd'],[4214,'I-40 · Hendersonville Rd ramp']];
-for(const [id,name] of cameras){const card=document.createElement('article');card.className='camera';card.innerHTML='<a href="https://www.drivenc.gov/map/Cctv/'+id+'" target="_blank" rel="noopener"><div class="camera-frame"><img id="cam-'+id+'" alt="'+name+' traffic camera" width="640" height="360"><span>Image unavailable · Open DriveNC ↗</span></div><h3>'+name+' ↗</h3></a><small id="cam-time-'+id+'">Awaiting image</small>';$('camera-grid').append(card);}
+for(const [id,name] of cameras){const card=document.createElement('article');card.className='camera';card.innerHTML='<a href="https://www.drivenc.gov/map/Cctv/'+id+'" target="_blank" rel="noopener"><div class="camera-frame"><img loading="lazy" fetchpriority="low" id="cam-'+id+'" alt="'+name+' traffic camera" width="640" height="360"><span>Image unavailable · Open DriveNC ↗</span></div><h3>'+name+' ↗</h3></a><small id="cam-time-'+id+'">Awaiting image</small>';$('camera-grid').append(card);}
 let cameraAt=0;
 function refreshCameras(){if(Date.now()-cameraAt<10000)return;cameraAt=Date.now();for(const [id] of cameras){const img=$('cam-'+id);img.parentElement.classList.remove('loaded');img.onload=()=>{img.parentElement.classList.add('loaded');put('cam-time-'+id,'Retrieved '+time(Date.now())+' · Capture time unknown');};img.onerror=()=>put('cam-time-'+id,'Unavailable · Checked '+time(Date.now()));img.src='https://www.drivenc.gov/map/Cctv/'+id+'?refresh='+cameraAt;}}
 let busy=false,lastAttempt=0;
-async function refresh(){if(busy||document.hidden||Date.now()-lastAttempt<10000)return;busy=true;lastAttempt=Date.now();$('refresh').disabled=true;put('refresh-status','Updating…');try{const r=await fetch('/api/router?route=biltmore/current',{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error();render(await r.json());put('refresh-status','Checked '+new Date().toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}));}catch{render({});put('refresh-status','Update failed · Retry available');}finally{busy=false;$('refresh').disabled=false;}}
+async function refresh(){
+ if(busy||document.hidden||Date.now()-lastAttempt<10000)return;
+ busy=true;lastAttempt=Date.now();$('refresh').disabled=true;
+ const first=$('overview').getAttribute('aria-busy')==='true';
+ const slow=first?setTimeout(()=>put('headline','Still waiting for observations. You can check NWS alerts below.'),4500):null;
+ put('refresh-status','Updating…');
+ try{
+  const r=await fetch('/api/router?route=biltmore/current',{signal:AbortSignal.timeout(25000)});
+  if(!r.ok)throw Error();
+  render(await r.json());
+  put('refresh-status','Checked '+new Date().toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'}));
+ }catch{
+  lastAttempt=0;render({});put('refresh-status','Update failed · Retry available');
+ }finally{
+  clearTimeout(slow);$('load-progress')?.remove();$('overview').setAttribute('aria-busy','false');
+  busy=false;$('refresh').disabled=false;
+ }
+}
 $('refresh').addEventListener('click',refresh);$('refresh-cameras').addEventListener('click',refreshCameras);refresh();refreshCameras();setInterval(()=>{refresh();if(!document.hidden&&Date.now()-cameraAt>=300000)refreshCameras();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
