@@ -1,7 +1,7 @@
 # Microscope + Terrain: balanced-network implementation and release plan
 **Development handoff — 2026-12-29. Target: approximately 32 dependable, complementary analysis locations (30–35 acceptable), not 32 dots filled regardless of merit.**
 
-## Release candidate: 26 configured; 24 eligible for analysis
+## Release candidate: 26 configured; 23 eligible for analysis
 
 Retain the existing 20 configured locations and the four audited draft CWOP additions from [the initial audit](cwop-expansion-2026-12-29.md). Add two further sources in this branch:
 
@@ -9,29 +9,30 @@ Retain the existing 20 configured locations and the four audited draft CWOP addi
 | --- | --- | ---: | --- |
 | CWOP FW2588 | Candler West | 2,218 ft | Add; western near-metro context; verify archived WU co-location before any reactivation. |
 | CWOP GW7083 | Fairview | 2,591 ft | Add; eastern near-metro context; siting unverified. |
-| CWOP FW8293 | Crooked Creek | 5,456 ft | Add; eastern high-elevation reference (siting unverified). |
+| CWOP FW8293 | Crooked Creek | Disputed | Monitor only. Exclude from all analyses pending site verification. |
 | CWOP GW6926 | Clyde North | 2,866 ft | Add; northwestern mountain location. |
 | CWOP EW0871 | Fletcher South | 2,201 ft | Add as the preferred Fletcher analysis source. All four audited fields present in 144/144 hourly bins; max temperature gap 0.33 h. [History](https://weather.gladstonefamily.net/site/E0871). |
 | ECONet MITC | Mount Mitchell | 6,215 ft | Add; northeast high-peak reference using the existing ECONet adapter and the same metadata already present in the Hiking observation registry. [NC State station metadata](https://api.climate.ncsu.edu/locations?id=MITC). About 19.4 mi from central Asheville. Verify live output before release. |
 
-A 26-station configured network is not a claim that all 26 are currently reporting. Only 24 are eligible for analysis; each report still requires current freshness and basic QC.
+A 26-station configured network is not a claim that all 26 are currently reporting. Only 23 are eligible for analysis; each report still requires current freshness and basic QC.
+- **FW8293 Crooked Creek:** Owner approved monitor-only status on December 29. The original 5,456 ft conflicts with [USGS ground elevation](https://epqs.nationalmap.gov/v1/json?x=-82.1865&y=35.57433&units=Feet&wkid=4326&includeDate=false) of 1,474 ft at the registered coordinates. Keep elevation null and retain timestamped reports. Verify physical location and elevation before reconsidering eligibility.
 - **EW2279 Leicester Southwest:** monitor only. Temperature coverage 72.92%, 5.43 h maximum gap; retain raw timestamped observations in Terrain but exclude from all temperature analyses, comparisons and pressure-reference calculation until requalified.
 - **FW8612 Fletcher:** monitor only. 98.61% coverage but 2.98 h maximum gap; EW0871 is preferred after confirming its live data, distinct identity and siting. Keep the old site visible rather than delete it; reconsider if the better source fails or they prove meteorologically complementary.
 - **FW3054 Enka:** retain temperature/dew point/pressure; wind coverage only 54.17%, maximum wind gap 17.5 h. Missing or implausible wind/dew point must not become zero or enter metric extrema. Check live field reliability before interpreting wind comparisons.
-- Keep the original source adapter, half-hour collection cadence and distributed CWOP cooldown. 14 CWOP calls including two monitors, under FindU's documented 20-call limit. Do not activate archived Weather Underground feeds or expose provider credentials.
+- Keep the original source adapter, half-hour collection cadence and distributed CWOP cooldown. 14 CWOP calls including three monitors, under FindU's documented 20-call limit. Do not activate archived Weather Underground feeds or expose provider credentials.
 - Burnsville remains an existing outer reference beyond the 25-mile CWOP search radius. Keep it; any additional outer sites require distinct meteorological value.
 
-### Balance of the 24 analysis-eligible locations (configuration, not live counts)
+### Balance of the 23 analysis-eligible locations (configuration, not live counts)
 
 | Geographic grouping | Current draft | Target with eight validated gap-fillers |
 | --- | ---: | ---: |
 | Asheville core | 5 | 5 |
 | Metro (KAVL) | 1 | 1 |
 | North corridor | 3 | 7 |
-| East corridor | 5 | 7 |
+| East corridor | 4 | 6 |
 | South corridor | 3 | 5 |
 | West corridor | 7 | 7 |
-| **Total** | **24** | **32** |
+| **Total** | **23** | **31** |
 
 | Elevation band | Current draft eligible | Planning implication |
 | --- | ---: | --- |
@@ -39,7 +40,7 @@ A 26-station configured network is not a claim that all 26 are currently reporti
 | 2,200–2,999 ft | 12 | Already well represented; add only for a geographic gap. |
 | 3,000–3,999 ft | 1 | Largest vertical gap: target three or more upper-slope sites. |
 | 4,000–4,999 ft | 1 | Find a northern/western high reference distinct from Bearwallow. |
-| 5,000+ ft | 3 | Frying Pan, Crooked Creek, Mount Mitchell; verify high-site exposure and telemetry. |
+| 5,000+ ft | 2 | Frying Pan, Mount Mitchell; verify high-site exposure and telemetry. |
 
 Elevation bands describe altitude, **not terrain position**. An enclosed 2,700 ft valley is not equivalent to a wind-exposed 2,700 ft ridge. Check DEM-derived relative relief (for example, site height versus medians at 0.5, 2 and 5 km), local slope, aspect, drainage setting, shielding and sensor exposure. Retain reported elevation, confidence and provenance. Only use valley/ridge/summit labels when evidence supports them.
 
@@ -75,7 +76,7 @@ The five previously unselected consistent CWOP sites are **reserves, not automat
 ## Home-PC execution checklist (do not skip a gate)
 - [ ] In the existing development checkout, inspect local changes and fetch origin. Update/rebase the draft branch from current origin/main without discarding any uncommitted work. Verify the PR's intended diff and confirm no unrelated deployment or fog-prefeature changes.
 - [ ] Install locked dependencies with the repo's normal lockfile workflow. Run `npm test`, `npm run check` and any required additional MJS/engine suites; fix genuine regressions and rerun. Run `node --test test/balanced-station-network.test.js test/cwop-expansion.test.js test/asheville-cwop.test.js test/asheville-spread.test.js test/microscope-station-coverage.test.js test/asheville-microscope-terrain.test.js`.
-- [ ] Preview against the normalized endpoint across at least three half-hour collection intervals; verify MITC/EW0871 and all four earlier additions recording plausible temperature and timestamps. Audit over longer periods as available; require successful fresh preview observations before promotion. If EW0871 cannot qualify, explicitly restore the original Fletcher analysis role or leave both as monitor-only until reviewed, rather than count a failing source. Confirm shared cache and quota locks. Verify all six provider codes and distinct physical site identities. Read-only smoke check: `node tools/check-balanced-network.mjs https://YOUR-AUTHORIZED-PREVIEW-HOST`; run at separate collection intervals (not a rapid polling loop). The check requires fresh temperature, correct metadata, and monitor exclusion, and prints optional field availability. If preview protection rejects the request, use an authorized local/staging endpoint; do not disable protection.
+- [ ] Preview against the normalized endpoint across at least three half-hour collection intervals; verify MITC/EW0871 and the three other eligible additions recording plausible temperature and timestamps. Audit over longer periods as available; require successful fresh preview observations before promotion. If EW0871 cannot qualify, explicitly restore the original Fletcher analysis role or leave both as monitor-only until reviewed, rather than count a failing source. Confirm shared cache and quota locks. Verify all six provider codes and distinct physical site identities. Read-only smoke check: `node tools/check-balanced-network.mjs https://YOUR-AUTHORIZED-PREVIEW-HOST`; run at separate collection intervals (not a rapid polling loop). The check requires fresh temperature, correct metadata, and monitor exclusion, and prints optional field availability. If preview protection rejects the request, use an authorized local/staging endpoint; do not disable protection.
 - [ ] Desktop and mobile: inspect regional compass, elevation profile, two-station comparison (Mills River/Mount Mitchell), city summary, Terrain Corridors/All, popup flags, missing fields, and current counts. Ensure weather extrema exclude monitor-only/stale stations. Validate slope and valley labels only against verified topography.
 - [ ] Record exact candidate commit, tests and visual/live checks; review with Tim.
 - [ ] Follow root AGENTS.md manual production gate: current main with rain fix b0da55e7 and sky fix f222a23d; complete suite and staged build; keep autoAssignCustomDomains=false. Preserve local .gitignore in the dedicated deploy checkout; do not enable the unfinished fog homepage integration. Merge recognized release only after review, then build the approved commit and explicitly promote only after owner's approval.

@@ -7,7 +7,7 @@ import { isNeighborhoodStation, publicSummary } from '../public/js/asheville-mic
 const candidates = [
   ['FW2588', 'candler-cwop', 'west', 2218, true],
   ['GW7083', 'fairview-cwop', 'east', 2591, true],
-  ['FW8293', 'crooked-creek-cwop', 'east', 5456, false],
+  ['FW8293', 'crooked-creek-cwop', 'east', null, false],
   ['GW6926', 'clyde-north-cwop', 'west', 2866, false]
 ];
 
@@ -46,11 +46,11 @@ test('among the first four candidates, only Candler and Fairview join the neighb
   const records = candidates.map(([call, , , , neighborhood], index) => {
     const station = ASHEVILLE_STATIONS.find(s => s.source.stationId === call);
     const observation = { observedAt: new Date(now - (index === 1 ? 90 : 10) * 60_000).toISOString(), temperatureF: 45 - index * 5 };
-    const quality = assessObservation(observation, now, station.freshness);
+    const quality = assessObservation(observation, now, {...station.freshness, monitorOnly: station.analysisRole === 'monitor'});
     return { ...publicStationMetadata(station), observation, quality, neighborhood };
   });
   assert.equal(records[1].quality.usable, false);
-  assert.equal(records[2].quality.usable, true);
+  assert.equal(records[2].quality.usable, false);
   assert.equal(records[3].quality.usable, true);
   assert.deepEqual(publicSummary({ stations: records }).core.map(s => s.id), ['candler-cwop']);
   records[1].observation.observedAt = new Date(now - 10 * 60_000).toISOString();

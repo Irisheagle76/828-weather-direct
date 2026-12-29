@@ -16,9 +16,9 @@ function fixture(id, temperatureF, ageMinutes = 5) {
 
 test('balanced candidate adds a northern high peak and a reliable Fletcher alternative without inflating the analysis sample', () => {
   const monitor = ASHEVILLE_STATIONS.filter(s => s.analysisRole === 'monitor');
-  assert.deepEqual(monitor.map(s => s.source.stationId).sort(), ['EW2279', 'FW8612']);
+  assert.deepEqual(monitor.map(s => s.source.stationId).sort(), ['EW2279', 'FW8293', 'FW8612']);
   assert.equal(ASHEVILLE_STATIONS.length, 26);
-  assert.equal(ASHEVILLE_STATIONS.filter(s => s.analysisRole !== 'monitor').length, 24);
+  assert.equal(ASHEVILLE_STATIONS.filter(s => s.analysisRole !== 'monitor').length, 23);
   const mitchell = ASHEVILLE_STATIONS.find(s => s.id === 'mount-mitchell');
   assert.deepEqual(mitchell.source, {provider:'econet', stationId:'MITC'});
   assert.equal(mitchell.elevationFt, 6215);
@@ -39,7 +39,7 @@ test('monitor-only stations preserve true observation timestamps and are exclude
   assert.ok(leicester.quality.flags.includes('monitor_only'));
   assert.equal(isNeighborhoodStation(leicester), false);
   assert.equal(isNeighborhoodStation(fletcher), false);
-  const stations = [leicester, fletcher, fixture('fletcher-south-cwop', 45), fixture('mount-mitchell', 22), fixture('crooked-creek-cwop', 31, 120)];
+  const stations = [leicester, fletcher, fixture('fletcher-south-cwop', 45), fixture('mount-mitchell', 22), fixture('crooked-creek-cwop', 31), fixture('clyde-north-cwop', 25, 120)];
   assert.deepEqual(regionalComparisonStations({stations}).map(s=>s.id), ['fletcher-south-cwop','mount-mitchell']);
   assert.deepEqual(publicSummary({stations}).core.map(s=>s.id), ['fletcher-south-cwop']);
 });
@@ -48,7 +48,7 @@ test('regional elevation medians are descriptive, include high peaks, and never 
   const stations = [
     fixture('biltmore-village', 40), fixture('mills-river', 44), fixture('fletcher-south-cwop', 43),
     fixture('mount-mitchell', 19), fixture('frying-pan', 27), fixture('bearwallow', 30),
-    fixture('leicester-cwop', 100), fixture('crooked-creek-cwop', -10, 120)
+    fixture('leicester-cwop', 100), fixture('crooked-creek-cwop', -10), fixture('clyde-north-cwop', 15, 120)
   ];
   const profile = regionalElevationProfile({stations});
   assert.deepEqual(profile.map(b=>b.count), [2,1,0,1,2]);
@@ -65,8 +65,16 @@ test('monitor pressure does not contribute to the reference for normalization', 
 test('release smoke validator rejects missing/stale candidates and accepted monitors', async () => {
   const { validateBalancedNetwork } = await import('../tools/check-balanced-network.mjs');
   const stations = ASHEVILLE_STATIONS.map(s => fixture(s.id,45));
-  const payload = {network:{stationCount:stations.length,analysisStationCount:24,monitorStationCount:2},stations};
+  const payload = {network:{stationCount:stations.length,analysisStationCount:23,monitorStationCount:3},stations};
   assert.equal(validateBalancedNetwork(payload).errors.length,0);
+  const creek = stations.find(s => s.id === 'crooked-creek-cwop');
+  assert.equal(creek.elevationFt, null);
+  assert.equal(creek.quality.freshness, 'fresh');
+  assert.equal(creek.quality.usable, false);
+  assert.match(creek.analysisNote, /Elevation disputed/);
+  creek.elevationFt = 5456;
+  assert.ok(validateBalancedNetwork(payload).errors.some(e => e.includes(creek.id)));
+  creek.elevationFt = null;
   const changed = stations.find(s=>s.id==='mount-mitchell');
   changed.quality.freshness='stale';changed.quality.usable=false;
   const leicester = stations.find(s=>s.id==='leicester-cwop'); leicester.quality.usable=true;

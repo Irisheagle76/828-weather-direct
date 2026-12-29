@@ -7,12 +7,12 @@ import { pathToFileURL } from 'node:url';
 const expected = [
   ['FW2588', 'candler-cwop', 2218],
   ['GW7083', 'fairview-cwop', 2591],
-  ['FW8293', 'crooked-creek-cwop', 5456],
+
   ['GW6926', 'clyde-north-cwop', 2866],
   ['EW0871', 'fletcher-south-cwop', 2201],
   ['MITC', 'mount-mitchell', 6215]
 ];
-const monitor = ['leicester-cwop', 'fletcher-cwop'];
+const monitor = ['leicester-cwop', 'fletcher-cwop', 'crooked-creek-cwop'];
 
 export function validateBalancedNetwork(payload) {
   const errors = [];
@@ -21,9 +21,9 @@ export function validateBalancedNetwork(payload) {
   const ids = stations.map(s=>s.id);
   if (new Set(ids).size !== ids.length) errors.push('Duplicate station IDs');
   if (payload?.network?.stationCount !== stations.length) errors.push('Network count does not match returned registry');
-  if (stations.length < 26) errors.push('Incomplete expected development registry (fewer than 26 configured)');
-  if (payload?.network?.monitorStationCount !== 2) errors.push('Expected two monitor-only locations');
-  if (payload?.network?.analysisStationCount !== stations.filter(s=>s.enabled && s.analysisRole !== 'monitor').length) errors.push('Analysis-eligible count mismatch');
+  if (stations.length !== 26) errors.push('Expected 26 configured stations');
+  if (payload?.network?.monitorStationCount !== 3) errors.push('Expected three monitor-only locations');
+  if (payload?.network?.analysisStationCount !== 23 || payload.network.analysisStationCount !== stations.filter(s=>s.enabled && s.analysisRole !== 'monitor').length) errors.push('Analysis-eligible count mismatch');
   for (const [code, id, elevation] of expected) {
     const s = stations.find(item=>item.id===id);
     if (!s) { errors.push(`Missing candidate ${id}`); continue; }
@@ -36,7 +36,8 @@ export function validateBalancedNetwork(payload) {
   }
   for (const id of monitor) {
     const s = stations.find(item=>item.id===id);
-    if (!s || s.analysisRole !== 'monitor' || s.quality?.usable !== false) errors.push(`Monitor not excluded: ${id}`);
+    if (id === 'crooked-creek-cwop' && (s?.providerStationId !== 'FW8293' || s.elevationFt !== null || s.scope !== 'corridor' || !s.analysisNote?.includes('Elevation disputed'))) errors.push(`Disputed site metadata mismatch: ${id}`);
+    if (!s?.enabled || s.analysisRole !== 'monitor' || s.quality?.usable !== false) errors.push(`Monitor not excluded: ${id}`);
     for (const extreme of [payload?.summary?.coolest, payload?.summary?.warmest, payload?.summary?.regionalCoolest, payload?.summary?.regionalWarmest, ...Object.values(payload?.summary?.corridors || {}).flatMap(c=>[c.coolest,c.warmest])]) {
       if (extreme?.stationId === id) errors.push(`Monitor is an analyzed extreme: ${id}`);
     }
