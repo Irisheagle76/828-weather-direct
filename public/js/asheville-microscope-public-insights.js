@@ -11,12 +11,18 @@ const reportTime = station => {
   return (station.observation?.timestampBasis === 'received' ? 'Received ' : 'Observed ') + time;
 };
 
+function comparisonValue(station, field, ...invalidFlags) {
+  return invalidFlags.some(flag => station.quality?.flags?.includes(flag)) ? null : station.observation?.[field];
+}
+
 export function pairDifferences(first, second) {
+  const dewPoint = station => comparisonValue(station, 'dewPointF', 'dew_point_out_of_range', 'dew_point_above_temperature');
+  const wind = station => comparisonValue(station, 'windMph', 'wind_out_of_range');
   return [
     ['Elevation', first.elevationFt, second.elevationFt, 'ft', 'higher', 'lower', 0],
     ['Temperature', first.observation?.temperatureF, second.observation?.temperatureF, '°F', 'warmer', 'cooler', 1],
-    ['Dew point', first.observation?.dewPointF, second.observation?.dewPointF, '°F', 'higher', 'lower', 1],
-    ['Sustained wind', first.observation?.windMph, second.observation?.windMph, 'mph', 'stronger', 'lighter', 1],
+    ['Dew point', dewPoint(first), dewPoint(second), '°F', 'higher', 'lower', 1],
+    ['Sustained wind', wind(first), wind(second), 'mph', 'stronger', 'lighter', 1],
     ['Elevation-adjusted pressure', first.observation?.normalizedPressureMb, second.observation?.normalizedPressureMb, 'mb', 'higher', 'lower', 1],
     ['Rain today', first.observation?.precipitationTodayIn, second.observation?.precipitationTodayIn, 'in', 'more', 'less', 2],
   ].map(([label, a, b, unit, up, down, precision]) => {
