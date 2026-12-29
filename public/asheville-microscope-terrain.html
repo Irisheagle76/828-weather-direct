@@ -165,7 +165,7 @@
       </div>
       <p id="rainfall-coverage" aria-live="polite" style="position:absolute;bottom:48px;left:16px;right:16px;z-index:2;background:#17291f;color:#fff;padding:4px 8px;pointer-events:none"></p>
       <p class="notice" id="terrain-notice" role="alert"></p>
-      <div class="legend" aria-label="Station quality legend"><span><i></i>Fresh</span><span><i class="delayed"></i>Delayed</span><span><i class="stale"></i>Stale / unusable</span><span><i class="incomplete"></i>Incomplete</span></div>
+      <div class="legend" aria-label="Station quality legend"><span><i></i>Fresh</span><span><i class="delayed"></i>Delayed</span><span><i class="stale"></i>Stale / unusable / monitor only</span><span><i class="incomplete"></i>Incomplete</span></div>
     </section>
     <div class="map-footer">
       <p><strong>Data path:</strong> existing 828 Asheville Spread endpoint. Provider requests, credentials, normalization, and quality checks remain server-side.</p>
@@ -266,8 +266,9 @@
       const stations = state.payload.stations;
       const fresh = stations.filter(station => station.quality?.freshness === "fresh" && station.quality?.usable !== false).length;
       const delayed = stations.filter(station => station.quality?.freshness === "delayed" && station.quality?.usable !== false).length;
-      const stale = stations.filter(station => station.quality?.freshness === "stale" || station.quality?.usable === false).length;
-      document.getElementById("network-status").textContent = `${fresh} fresh${delayed ? ` · ${delayed} delayed` : ""}${stale ? ` · ${stale} flagged` : ""}`;
+      const monitor = stations.filter(station => station.analysisRole === "monitor").length;
+      const stale = stations.filter(station => station.analysisRole !== "monitor" && (station.quality?.freshness === "stale" || station.quality?.usable === false)).length;
+      document.getElementById("network-status").textContent = `${fresh} fresh${delayed ? ` · ${delayed} delayed` : ""}${stale ? ` · ${stale} flagged` : ""}${monitor ? ` · ${monitor} monitor only` : ""}`;
       document.getElementById("network-meta").textContent = `${stations.filter(station => station.observation).length} of ${state.payload.network.stationCount} stations reporting · normalized ${formatTime(state.payload.generatedAt)}. Drag to pan; right-drag or two-finger drag to rotate and tilt.`;
       document.getElementById("terrain-notice").classList.remove("show");
     }
@@ -294,7 +295,9 @@
       const metric = metrics[state.metric];
       const value = metricValue(station,state.metric);
       const flags = station.quality?.flags?.length ? station.quality.flags.map(humanizeFlag).join(", ") : null;
-      const qualityCopy = qualityState === "unavailable" ? station.unavailableReason || "Observation unavailable."
+      const qualityCopy = station.analysisRole === "monitor"
+        ? `Monitor only; excluded from weather comparisons. ${station.analysisNote || ""}${observation ? "" : " No current observation."}`
+        : qualityState === "unavailable" ? station.unavailableReason || "Observation unavailable."
         : qualityState === "stale" ? "Stale or degraded; shown for transparency and not treated as a current usable reading."
         : qualityState === "incomplete" ? `${metric.label} is unavailable for this station. Other reported fields remain visible.${flags ? ` Flags: ${flags}.` : ""}`
         : `${capitalize(station.quality?.freshness || "unknown")} observation${flags ? ` · Flags: ${flags}` : ""}.`;

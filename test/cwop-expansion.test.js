@@ -13,9 +13,9 @@ const candidates = [
 
 test('audited CWOP additions preserve station uniqueness, regional scope and public coordinate precision', () => {
   const cwop = ASHEVILLE_STATIONS.filter(s => s.source.provider === 'cwop' && s.enabled !== false);
-  assert.equal(cwop.length, 13);
+  assert.equal(cwop.length, 14);
   assert.ok(cwop.length <= 20, 'respect the FindU station limit');
-  assert.equal(ASHEVILLE_STATIONS.length, 24);
+  assert.equal(ASHEVILLE_STATIONS.length, 26);
   assert.equal(new Set(ASHEVILLE_STATIONS.map(s => s.id)).size, ASHEVILLE_STATIONS.length);
   assert.equal(new Set(cwop.map(s => s.source.stationId)).size, cwop.length);
   const aliases = ASHEVILLE_STATIONS.flatMap(s => s.aliases);
@@ -41,7 +41,7 @@ test('audited CWOP additions preserve station uniqueness, regional scope and pub
   assert.ok(!ASHEVILLE_STATIONS.some(s => s.source.stationId === 'KNCCANDL27'));
 });
 
-test('only Candler and Fairview join the neighborhood sample, and stale observations are excluded', () => {
+test('among the first four candidates, only Candler and Fairview join the neighborhood sample, and stale observations are excluded', () => {
   const now = Date.parse('2026-12-29T13:00:00Z');
   const records = candidates.map(([call, , , , neighborhood], index) => {
     const station = ASHEVILLE_STATIONS.find(s => s.source.stationId === call);

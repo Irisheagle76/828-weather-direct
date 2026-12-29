@@ -20,6 +20,6 @@ test('CWOP fails closed on shared-cache outage and retains old timestamps on sou
  let calls=0;await assert.rejects(fetchCwop(station,{cwopCache:{get:async()=>{throw Error('offline')}},fetchImpl:async()=>{calls++;}}),{code:'shared_cache_unavailable'});assert.equal(calls,0);
  const client=cache();const old=normalizeCwopXml(xml,'CW7566');await client.set('observations:cwop:v1:CW7566',{slot:0,observation:old});const result=await fetchCwop(station,{cwopCache:client,nowMs:Date.parse('2026-11-05T03:00Z'),fetchImpl:async()=>({ok:false})});assert.equal(result.observedAt,old.observedAt);assert.equal(assessObservation(result,Date.parse('2026-11-05T03:00Z'),station.freshness).usable,false);
 });
-test('thirteen unique CWOP stations have geographic metadata and regional scope',()=>{
- const stations=ASHEVILLE_STATIONS.filter(s=>s.source.provider==='cwop');assert.equal(stations.length,13);assert.equal(ASHEVILLE_STATIONS.length,24);assert.equal(new Set(ASHEVILLE_STATIONS.map(s=>s.id)).size,24);assert.ok(stations.every(s=>s.scope==='corridor'&&s.latitude>35&&s.latitude<36&&s.longitude< -82&&s.elevationFt>1900));
+test('fourteen unique CWOP stations have geographic metadata and regional scope',()=>{
+ const stations=ASHEVILLE_STATIONS.filter(s=>s.source.provider==='cwop');assert.equal(stations.length,14);assert.equal(ASHEVILLE_STATIONS.length,26);assert.equal(new Set(ASHEVILLE_STATIONS.map(s=>s.id)).size,26);assert.ok(stations.every(s=>s.scope==='corridor'&&s.latitude>35&&s.latitude<36&&s.longitude< -82&&s.elevationFt>1900));
 });

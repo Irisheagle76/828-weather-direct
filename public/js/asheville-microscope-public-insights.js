@@ -4,6 +4,12 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (character) => ({'&'
 const number = (value) => Number.isFinite(value) ? value.toFixed(1) : 'Unavailable';
 const wet = (station) => station.observation?.precipitationRateInHr > 0;
 const categories = ['One Asheville story', 'Mostly aligned', 'Location matters', 'Highly localized'];
+const reportTime = station => {
+  const timestamp = Date.parse(station.observation?.observedAt);
+  if (!Number.isFinite(timestamp)) return 'Time unavailable';
+  const time = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(new Date(timestamp));
+  return (station.observation?.timestampBasis === 'received' ? 'Received ' : 'Observed ') + time;
+};
 
 export function pairDifferences(first, second) {
   return [
@@ -33,7 +39,27 @@ export function pairGraphic(metric, firstName, secondName) {
 
 // Owner-selected neighborhood coverage; geographic scope remains available to Terrain.
 export function isNeighborhoodStation(station) {
-  return (station.scope || 'core') === 'core' || ['asheville-airport', 'leicester-cwop', 'enka-cwop', 'biltmore-lake-cwop', 'montreat-cwop', 'fletcher-cwop', 'candler-cwop', 'fairview-cwop'].includes(station.id);
+  return station.analysisRole !== 'monitor' && ((station.scope || 'core') === 'core' || ['asheville-airport', 'enka-cwop', 'biltmore-lake-cwop', 'montreat-cwop', 'fletcher-south-cwop', 'candler-cwop', 'fairview-cwop'].includes(station.id));
+}
+
+// The regional elevation sample is separate from the neighborhood statistic.
+export function regionalComparisonStations(payload) {
+  return (payload.stations || []).filter(station => station.analysisRole !== 'monitor' && station.quality?.usable && Number.isFinite(station.observation?.temperatureF));
+}
+
+export function regionalElevationProfile(payload) {
+  const usable = regionalComparisonStations(payload).filter(station => Number.isFinite(station.elevationFt));
+  const bands = [
+    ['Below 2,200 ft', -Infinity, 2200],
+    ['2,200–2,999 ft', 2200, 3000],
+    ['3,000–3,999 ft', 3000, 4000],
+    ['4,000–4,999 ft', 4000, 5000],
+    ['5,000 ft and above', 5000, Infinity]
+  ];
+  return bands.map(([label, min, max]) => ({
+    label,
+    ...summarizeMetric(usable.filter(s => s.elevationFt >= min && s.elevationFt < max), 'temperatureF')
+  }));
 }
 
 export function publicSummary(payload) {
@@ -109,7 +135,14 @@ export function renderPublicInsights(root, payload) {
     <div class="avl-public-explanation"><b>What else is in the picture?</b><p>${escape(explanation)}</p></div>
     <details><summary>How is this decided?</summary><p>This compares the latest usable reports from ${core.length} Asheville-area stations, including Asheville Regional Airport when available. Stations report on different schedules; KAVL normally reports hourly and remains eligible for up to two hours. Observation times appear with each station. The category uses the temperature range containing the middle half of those readings: up to 3°F, 5°F, 8°F, or above 8°F. The full range keeps unusually warm and cool locations visible. These categories describe current conditions—not forecasts or safety guidance.</p></details>`;
 
-  // Elevation testing modules now live on Micronet.
+  let elevation = root.querySelector('#avl-regional-elevation');
+  if (!elevation) {
+    elevation = document.createElement('section'); elevation.id = 'avl-regional-elevation'; elevation.className = 'avl-public-summary';
+    elevation.setAttribute('aria-labelledby', 'avl-regional-elevation-title');
+    root.querySelector('.avl-regional-card').after(elevation);
+  }
+  const profile = regionalElevationProfile(payload);
+  elevation.innerHTML = `<div class="avl-public-kicker">Regional observation profile</div><h2 id="avl-regional-elevation-title">Temperatures from low to high elevations</h2><div class="avl-public-facts">${profile.map(band => `<div><span>${band.label}</span><strong>${band.count ? number(band.median) + '°F' : '—'}</strong><p>${band.count} usable ${band.count === 1 ? 'station' : 'stations'}${band.count > 1 ? ' · ' + number(band.min) + '°–' + number(band.max) + '°F' : ''}</p></div>`).join('')}</div><p class="avl-public-caution">Median of reporting station temperatures in each elevation band. Sites can differ in exposure and observation time; elevation alone does not identify a valley, ridge or inversion. Monitor-only and unusable readings are excluded.</p>`;
 
   let compare = root.querySelector('#avl-public-compare');
   if (!compare) {
@@ -118,31 +151,32 @@ export function renderPublicInsights(root, payload) {
   }
   const previousOne = compare.querySelector('#avl-compare-one')?.value;
   const previousTwo = compare.querySelector('#avl-compare-two')?.value;
-  const choices = [...core];
+  const regional = regionalComparisonStations(payload);
+  const choices = [...regional];
   for (const id of [previousOne, previousTwo]) {
     if (id && !choices.some((station) => station.id === id)) {
       const station = payload.stations.find((station) => station.id === id);
-      choices.push({ id, name: `${station?.name || 'Selected neighborhood'} — currently unavailable` });
+      choices.push({ id, name: `${station?.name || 'Selected station'} — currently unavailable` });
     }
   }
   const options = choices.sort((a,b) => a.name.localeCompare(b.name)).map((station) => `<option value="${escape(station.id)}">${escape(station.name)}</option>`).join('');
-  compare.innerHTML = `<div class="avl-public-kicker">Your neighborhood, side by side</div><h2>Compare two places</h2><div class="avl-public-selects"><label>First neighborhood<select id="avl-compare-one">${options}</select></label><label>Second neighborhood<select id="avl-compare-two">${options}</select></label></div><div class="avl-public-pair-results" aria-live="polite"></div>`;
+  compare.innerHTML = `<div class="avl-public-kicker">Compare local and mountain conditions</div><h2>Compare two places</h2><div class="avl-public-selects"><label>First station<select id="avl-compare-one">${options}</select></label><label>Second station<select id="avl-compare-two">${options}</select></label></div><div class="avl-public-pair-results" aria-live="polite"></div>`;
   const one = compare.querySelector('#avl-compare-one'); const two = compare.querySelector('#avl-compare-two');
   one.value = previousOne || core.find((station) => station.id === 'north-haw-creek')?.id || core[0]?.id || '';
   two.value = previousTwo || core.find((station) => station.id === 'west-asheville')?.id || core[1]?.id || '';
   function updatePair() {
-    const first = core.find((station) => station.id === one.value); const second = core.find((station) => station.id === two.value);
+    const first = regional.find((station) => station.id === one.value); const second = regional.find((station) => station.id === two.value);
     if (!first || !second) {
       compare.querySelector('.avl-public-pair-results').innerHTML = '<p>One of your selected places is not currently reporting. Your selection is saved; comparisons will return when fresh readings are available.</p>';
       return;
     }
     const difference = second.observation.temperatureF - first.observation.temperatureF;
-    compare.querySelector('.avl-public-pair-results').innerHTML = `<div class="avl-public-pair-head"><strong>${number(Math.abs(difference))}° ${difference < 0 ? 'cooler' : difference > 0 ? 'warmer' : 'difference'}</strong><p>${first.id === second.id ? 'Choose a different second neighborhood to compare.' : `${escape(second.name)} compared with ${escape(first.name)}.`}</p></div><div class="avl-public-facts">${[first,second].map((station) => `<div><span>${escape(station.name)}</span><strong>${number(station.observation.temperatureF)}°F</strong><p>${station.elevationFt.toLocaleString()} ft · ${wet(station) ? 'Active rain reported' : Number.isFinite(station.observation.precipitationRateInHr) ? 'No active rain reported' : 'Rain data unavailable'}</p></div>`).join('')}<div><span>Distance between stations</span><strong>${number(haversineMiles(first,second))} mi</strong><p>${Math.abs(second.elevationFt-first.elevationFt).toLocaleString()} ft of elevation difference</p></div></div><p class="avl-public-caution">Observation points—not forecasts for every address. Updated: ${escape(new Date(payload.generatedAt).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}))} Eastern.</p>`;
+    compare.querySelector('.avl-public-pair-results').innerHTML = `<div class="avl-public-pair-head"><strong>${number(Math.abs(difference))}° ${difference < 0 ? 'cooler' : difference > 0 ? 'warmer' : 'difference'}</strong><p>${first.id === second.id ? 'Choose a different second station to compare.' : `${escape(second.name)} compared with ${escape(first.name)}.`}</p></div><div class="avl-public-facts">${[first,second].map((station) => `<div><span>${escape(station.name)}</span><strong>${number(station.observation.temperatureF)}°F</strong><p>${station.elevationFt.toLocaleString()} ft · ${wet(station) ? 'Active rain reported' : Number.isFinite(station.observation.precipitationRateInHr) ? 'No active rain reported' : 'Rain data unavailable'}</p><p>${escape(reportTime(station))}</p></div>`).join('')}<div><span>Distance between stations</span><strong>${number(haversineMiles(first,second))} mi</strong><p>${Math.abs(second.elevationFt-first.elevationFt).toLocaleString()} ft of elevation difference</p></div></div><p class="avl-public-caution">Observation points—not forecasts for every address. Report times may differ; check each source before diagnosing elevation effects. Updated: ${escape(new Date(payload.generatedAt).toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}))} Eastern.</p>`;
   }
   function updateComparisons() {
     updatePair();
-    const first = core.find((station) => station.id === one.value);
-    const second = core.find((station) => station.id === two.value);
+    const first = regional.find((station) => station.id === one.value);
+    const second = regional.find((station) => station.id === two.value);
     if (!first || !second) return;
     compare.querySelector('.avl-public-pair-results').insertAdjacentHTML('beforeend', `<div class="avl-pair-metrics"><h3>How ${escape(second.name)} differs from ${escape(first.name)}</h3><p class="avl-pair-color-key"><span>● ${escape(first.name)}</span><span>● ${escape(second.name)}</span></p><div class="avl-pair-metric-grid">${pairDifferences(first, second).map((metric) => `<div><span>${metric.label}</span>${pairGraphic(metric, first.name, second.name)}<strong>${metric.value}</strong><b>${metric.direction}</b></div>`).join('')}</div><p class="avl-public-caution">Pressure is adjusted for elevation so places at different heights can be compared; readings that cannot be reliably compared are left out. Dew point describes moisture in the air. Rain today compares each station’s daily total, not the total for a single storm. These differences do not establish their cause.</p></div>`);
   }
