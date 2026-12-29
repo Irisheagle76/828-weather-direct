@@ -87,3 +87,16 @@ test("local terrain preview serves the shared site chrome assets", async () => {
   assert.match(source, /url\.pathname === "\/css\/site-chrome\.css"/);
   assert.match(source, /url\.pathname === "\/js\/site-chrome\.js"/);
 });
+
+test("Metro uses the shared neighborhood group including the airport and nearby communities", async () => {
+  const html = await readFile(pageUrl, "utf8");
+  assert.match(html, /if \(state.scope === "metro"\) return isNeighborhoodStation\(station\);/);
+  const { isNeighborhoodStation } = await import("../public/js/asheville-microscope-public-insights.js");
+  const { ASHEVILLE_STATIONS } = await import("../lib/asheville-spread/stations.js");
+  const metro = ASHEVILLE_STATIONS.filter(isNeighborhoodStation);
+  assert.equal(metro.length, 12);
+  assert.equal(metro.filter(s => (s.scope || "core") === "core").length, 5);
+  assert.ok(metro.some(s => s.source.stationId === "KAVL"));
+  assert.equal(metro.filter(s => s.scope === "corridor").length, 6);
+  assert.ok(metro.every(s => s.analysisRole !== "monitor"));
+});

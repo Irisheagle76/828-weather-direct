@@ -190,6 +190,7 @@
   </main>
   <footer data-site-footer></footer>
   <script type="module">
+    import { isNeighborhoodStation } from "./js/asheville-microscope-public-insights.js";
     import { scheduleObservationRefresh } from "./js/observation-refresh.js";
     import * as maplibregl from "https://unpkg.com/maplibre-gl@6.10.0/dist/maplibre-gl.mjs";
     const API_URL = "/api/router?route=asheville-spread";
@@ -332,7 +333,10 @@
       return station.quality?.freshness === "delayed" ? "delayed" : "fresh";
     }
     function metricValue(station, metric) { return finite(station.observation?.[metric]); }
-    function scopeMatches(station) { return state.scope === "all" || (station.scope || "core") === state.scope; }
+    function scopeMatches(station) {
+      if (state.scope === "metro") return isNeighborhoodStation(station);
+      return state.scope === "all" || (station.scope || "core") === state.scope;
+    }
     function hasCoordinates(station) { return finite(station.location?.latitude) != null && finite(station.location?.longitude) != null; }
     function emptyFeatureCollection() { return { type: "FeatureCollection", features: [] }; }
     function colorFor(value, qualityState) {
@@ -344,10 +348,10 @@
       return stops.at(-1);
     }
     function fitVisibleStations(stations) {
-      if (state.scope === "core") { map.easeTo({ ...ASHEVILLE_VIEW, duration: 700 }); return; }
+      if (state.scope === "core" && map.getContainer().clientWidth >= 600) { map.easeTo({ ...ASHEVILLE_VIEW, duration: 700 }); return; }
       const bounds = new maplibregl.LngLatBounds();
       stations.forEach(station => bounds.extend([station.location.longitude,station.location.latitude]));
-      map.fitBounds(bounds,{ padding: { top: 100, right: 70, bottom: 90, left: 70 }, pitch: state.scope === "all" ? 48 : 55, bearing: -18, maxZoom: 11.2, duration: 700 });
+      map.fitBounds(bounds,{ padding: { top: 100, right: 70, bottom: 90, left: 70 }, pitch: state.scope === "all" ? 48 : 55, bearing: -18, maxZoom: state.scope === "core" ? ASHEVILLE_VIEW.zoom : 11.2, duration: 700 });
     }
     function closePopup() { if (state.popup) state.popup.remove(); state.popup = null; }
     function showNotice(message) { const notice = document.getElementById("terrain-notice"); notice.textContent = message; notice.classList.add("show"); }
