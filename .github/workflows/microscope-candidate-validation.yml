@@ -1,0 +1,32 @@
+name: Temporary Microscope release candidate validation
+on:
+  push:
+    branches:
+      - validation/microscope-balanced-20261229
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d7356a550295b1aa46847c780c394ecd81a75024
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Main test suite
+        run: npm test
+      - name: Additional MJS tests
+        if: success() || failure()
+        run: node --test 'test/**/*.test.mjs'
+      - name: Additional engine and module tests
+        if: success() || failure()
+        run: node --test tests/feelscore-engine.test.js lib/drought-fire/normalize.test.js lib/storm/signal.test.js public/js/intel/sky-intel.test.js public/js/intel/sky-time.test.js public/js/intel/trend/scoreTrend.test.js
+      - name: Syntax checks
+        if: success() || failure()
+        run: npm run check
