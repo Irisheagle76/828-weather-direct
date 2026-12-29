@@ -75,6 +75,9 @@ test("station terrain exposes every requested observation mode and popup detail"
   ]) assert.ok(html.includes(field), `expected popup to use ${field}`);
 
   assert.match(html, /new maplibregl\.Popup/);
+  assert.match(html, /#terrain-map \.station-popup\s*\{[^}]*max-height:[^}]*overflow-y: auto/);
+  assert.match(html, /class="station-popup" tabindex="0"/);
+  assert.match(html, /class="popup-quality [\s\S]*?class="popup-reading"/);
   assert.match(html, /Drag to pan/);
   assert.match(html, /two-finger drag to rotate and tilt/);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicSummary, summaryMeters } from '../public/js/asheville-microscope-public-insights.js';
+import { pairDifferences, publicSummary, summaryMeters } from '../public/js/asheville-microscope-public-insights.js';
 
 const station = (id, temperatureF, scope = 'core', precipitationRateInHr = 0) => ({id, name:id, scope, elevationFt:2100 + Number(id.replace(/\D/g,'')) * 50, quality:{usable:true}, observation:{temperatureF, precipitationRateInHr}});
 
@@ -47,12 +47,52 @@ test('summary meters show a single point when all stations agree exactly', () =>
  assert.equal(publicSummary({stations:stations.slice(1,2)}).canSummarize,false);
  });
 
-test('selected nearby communities join the eleven-station neighborhood summary, excluding other corridors', () => {
- const stations=Array.from({length:5},(_,i)=>station('core'+i,65+i));
- stations.push(station('asheville-airport',70,'metro'));
- for (const [id,temp] of [['biltmore-lake-cwop',71],['montreat-cwop',60],['fletcher-cwop',72],['enka-cwop',73],['leicester-cwop',74]]) stations.push({...station(id,temp,'corridor'),elevationFt:2200});
- stations.push(station('flat-rock-cwop',90,'corridor'),station('alexander-cwop',40,'corridor'));
- const result=publicSummary({stations});assert.equal(result.core.length,11);assert.equal(result.stats.min,60);assert.equal(result.stats.max,74);
- stations.find(s=>s.id==='montreat-cwop').quality.usable=false;
- assert.equal(publicSummary({stations}).core.length,10);assert.equal(publicSummary({stations}).stats.min,65);
+test('the 12 neighborhood stations exclude monitors and other regional extremes', () => {
+  const core = ['biltmore-village', 'north-downtown', 'north-haw-creek', 'grove-arcade', 'unc-asheville'];
+  const nearby = [
+    ['biltmore-lake-cwop', 71], ['montreat-cwop', 60], ['enka-cwop', 73],
+    ['fletcher-south-cwop', 72], ['candler-cwop', 74], ['fairview-cwop', 75]
+  ];
+  const stations = [
+    ...core.map((id, i) => station(id, 65 + i)),
+    station('asheville-airport', 70, 'metro'),
+    ...nearby.map(([id, temp]) => station(id, temp, 'corridor')),
+    station('flat-rock-cwop', 90, 'corridor'), station('alexander-cwop', 40, 'corridor'),
+    {...station('leicester-cwop', 95, 'corridor'), analysisRole:'monitor'},
+    {...station('fletcher-cwop', 35, 'corridor'), analysisRole:'monitor'}
+  ];
+  const result = publicSummary({stations});
+  const ids = result.core.map(s => s.id);
+  assert.equal(ids.length, 12);
+  assert.deepEqual(ids.sort(), [...core, 'asheville-airport', ...nearby.map(([id]) => id)].sort());
+  assert.ok(!ids.includes('leicester-cwop') && !ids.includes('fletcher-cwop'));
+  assert.deepEqual([result.stats.min, result.stats.max, result.stats.spread], [60, 75, 15]);
+
+  stations.find(s => s.id === 'montreat-cwop').quality.usable = false;
+  const reduced = publicSummary({stations});
+  assert.equal(reduced.core.length, 11);
+  assert.deepEqual([reduced.stats.min, reduced.stats.max, reduced.stats.spread], [65, 75, 10]);
+
+  stations.find(s => s.id === 'fairview-cwop').analysisRole = 'monitor';
+  const monitored = publicSummary({stations});
+  assert.equal(monitored.core.length, 10);
+  assert.equal(monitored.stats.max, 74);
+});
+
+test('regional comparisons distinguish calm from missing or flagged Enka readings', () => {
+  const enka = station('enka-cwop', 35, 'corridor');
+  const other = station('mills-river', 37, 'corridor');
+  Object.assign(other.observation, {windMph: 5, dewPointF: 31});
+  const reading = label => pairDifferences(enka, other).find(metric => metric.label === label).value;
+  Object.assign(enka.observation, {windMph: null, dewPointF: null});
+  assert.equal(reading('Sustained wind'), 'Unavailable');
+  assert.equal(reading('Dew point'), 'Unavailable');
+  Object.assign(enka.observation, {windMph: 0, dewPointF: 30});
+  assert.equal(reading('Sustained wind'), '5.0 mph');
+  assert.equal(reading('Dew point'), '1.0 °F');
+  Object.assign(enka.observation, {windMph: 180, dewPointF: 50});
+  enka.quality.flags = ['wind_out_of_range', 'dew_point_above_temperature'];
+  assert.equal(reading('Sustained wind'), 'Unavailable');
+  assert.equal(reading('Dew point'), 'Unavailable');
+  assert.equal(reading('Temperature'), '2.0 °F');
 });

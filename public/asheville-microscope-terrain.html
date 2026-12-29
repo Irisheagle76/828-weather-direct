@@ -75,7 +75,23 @@
     .map-footer { align-items: flex-start; padding: 13px 2px 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
     .map-footer p { max-width: 760px; margin: 0; }
     .map-footer strong { color: #dfe7e0; }
-    .maplibregl-popup { max-width: min(360px,calc(100vw - 34px)) !important; }
+    /* A full station report is taller than the map. Dock it inside the viewport. */
+    #terrain-map .maplibregl-popup {
+      z-index: 4;
+      inset: 12px auto auto 12px;
+      transform: none !important;
+      width: min(360px, calc(100% - 24px));
+    }
+    #terrain-map:has(.station-popup) ~ :is(.legend, #rainfall-coverage) { visibility: hidden; }
+    #terrain-map .maplibregl-popup-tip { display: none; }
+    #terrain-map .maplibregl-popup-content { width: 100%; }
+    #terrain-map .station-popup {
+      min-width: 0;
+      max-height: min(60vh, 530px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+    }
     .maplibregl-popup-content { overflow: hidden; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 4px; color: var(--ink); background: rgba(12,25,19,.97); box-shadow: 0 18px 55px rgba(0,0,0,.45); }
     .maplibregl-popup-close-button { z-index: 2; width: 34px; height: 34px; color: #fff; font-size: 21px; }
     .station-popup { min-width: 292px; }
@@ -165,7 +181,7 @@
       </div>
       <p id="rainfall-coverage" aria-live="polite" style="position:absolute;bottom:48px;left:16px;right:16px;z-index:2;background:#17291f;color:#fff;padding:4px 8px;pointer-events:none"></p>
       <p class="notice" id="terrain-notice" role="alert"></p>
-      <div class="legend" aria-label="Station quality legend"><span><i></i>Fresh</span><span><i class="delayed"></i>Delayed</span><span><i class="stale"></i>Stale / unusable</span><span><i class="incomplete"></i>Incomplete</span></div>
+      <div class="legend" aria-label="Station quality legend"><span><i></i>Fresh</span><span><i class="delayed"></i>Delayed</span><span><i class="stale"></i>Stale / unusable / monitor only</span><span><i class="incomplete"></i>Incomplete</span></div>
     </section>
     <div class="map-footer">
       <p><strong>Data path:</strong> existing 828 Asheville Spread endpoint. Provider requests, credentials, normalization, and quality checks remain server-side.</p>
@@ -266,8 +282,9 @@
       const stations = state.payload.stations;
       const fresh = stations.filter(station => station.quality?.freshness === "fresh" && station.quality?.usable !== false).length;
       const delayed = stations.filter(station => station.quality?.freshness === "delayed" && station.quality?.usable !== false).length;
-      const stale = stations.filter(station => station.quality?.freshness === "stale" || station.quality?.usable === false).length;
-      document.getElementById("network-status").textContent = `${fresh} fresh${delayed ? ` · ${delayed} delayed` : ""}${stale ? ` · ${stale} flagged` : ""}`;
+      const monitor = stations.filter(station => station.analysisRole === "monitor").length;
+      const stale = stations.filter(station => station.analysisRole !== "monitor" && (station.quality?.freshness === "stale" || station.quality?.usable === false)).length;
+      document.getElementById("network-status").textContent = `${fresh} fresh${delayed ? ` · ${delayed} delayed` : ""}${stale ? ` · ${stale} flagged` : ""}${monitor ? ` · ${monitor} monitor only` : ""}`;
       document.getElementById("network-meta").textContent = `${stations.filter(station => station.observation).length} of ${state.payload.network.stationCount} stations reporting · normalized ${formatTime(state.payload.generatedAt)}. Drag to pan; right-drag or two-finger drag to rotate and tilt.`;
       document.getElementById("terrain-notice").classList.remove("show");
     }
@@ -294,15 +311,18 @@
       const metric = metrics[state.metric];
       const value = metricValue(station,state.metric);
       const flags = station.quality?.flags?.length ? station.quality.flags.map(humanizeFlag).join(", ") : null;
-      const qualityCopy = qualityState === "unavailable" ? station.unavailableReason || "Observation unavailable."
+      const qualityCopy = station.analysisRole === "monitor"
+        ? `Monitor only; excluded from weather comparisons. ${station.analysisNote || ""}${observation ? "" : " No current observation."}`
+        : qualityState === "unavailable" ? station.unavailableReason || "Observation unavailable."
         : qualityState === "stale" ? "Stale or degraded; shown for transparency and not treated as a current usable reading."
         : qualityState === "incomplete" ? `${metric.label} is unavailable for this station. Other reported fields remain visible.${flags ? ` Flags: ${flags}.` : ""}`
         : `${capitalize(station.quality?.freshness || "unknown")} observation${flags ? ` · Flags: ${flags}` : ""}.`;
-      const html = `<article class="station-popup">
-        <header class="popup-head"><span class="popup-provider">${escapeHtml(providerLabels[station.provider] || station.provider || "Unknown provider")}</span><h2>${escapeHtml(station.name)}</h2><p>${escapeHtml(station.area)} · ${formatNumber(station.elevationFt,0)} ft</p></header>
-        <div class="popup-reading"><strong>${value == null ? "—" : escapeHtml(formatMetric(value,state.metric))}</strong><span>${escapeHtml(metric.label)}</span></div>
-        <div class="popup-grid">${popupFact("Temperature",formatObservation(observation?.temperatureF,"°F",1))}${popupFact("Dew point",formatObservation(observation?.dewPointF,"°F",1))}${popupFact("Wind",windSummary(observation))}${popupFact("Humidity",formatObservation(observation?.humidityPct,"%",0))}${popupFact("Sea-level pressure",formatObservation(observation?.seaLevelPressureMb," hPa",1))}${popupFact("Solar radiation",formatObservation(observation?.solarRadiationWm2," W/m²",0))}${popupFact("UV index",formatObservation(observation?.uvIndex,"",1))}${popupFact("Lightning · interval",formatObservation(observation?.lightningStrikeCount," detections",0))}${popupFact("Reported lightning distance",formatObservation(observation?.lightningStrikeDistanceMi," mi",1))}${popupFact("Last lightning",observation?.lightningStrikeLastAt ? formatTime(observation.lightningStrikeLastAt,true) : "Unavailable")}${popupFact("Rain rate",formatObservation(observation?.precipitationRateInHr," in/hr",2))}${popupFact("Rain · previous hour",formatObservation(observation?.precipitationLastHourIn," in",2))}${popupFact("Rain today",formatObservation(observation?.precipitationTodayIn," in",2))}${popupFact("Rain · past 24 hours",formatObservation(observation?.precipitation24HourIn," in",2))}${observation?.precipitation24HourEndAt ? popupFact("Rain window ends",formatTime(observation.precipitation24HourEndAt,true)) : ""}${popupFact(observation?.timestampBasis === "received" ? "Report received" : "Observed",station.observation?.observedAt ? formatTime(station.observation.observedAt,true) : "Timestamp unavailable")}${popupFact("Update age",age == null ? "Unavailable" : age < 1 ? "Less than 1 minute" : `${Math.round(age)} minutes`)}${popupFact("Elevation",`${formatNumber(station.elevationFt,0)} ft`)}${popupFact("Coordinates",`${station.location.latitude}, ${station.location.longitude} · ${station.location.precision}`)}${popupFact("Station",station.providerStationId || "Unavailable")}</div>
-        <p class="popup-quality ${qualityState}">${escapeHtml(qualityCopy)}</p></article>`;
+      const elevation = Number.isFinite(station.elevationFt) ? `${formatNumber(station.elevationFt,0)} ft` : "Elevation unverified";
+      const html = `<article class="station-popup" tabindex="0" aria-label="Station report">
+        <header class="popup-head"><span class="popup-provider">${escapeHtml(providerLabels[station.provider] || station.provider || "Unknown provider")}</span><h2>${escapeHtml(station.name)}</h2><p>${escapeHtml(station.area)} · ${elevation}</p></header>
+        <p class="popup-quality ${qualityState}">${escapeHtml(qualityCopy)}</p><div class="popup-reading"><strong>${value == null ? "—" : escapeHtml(formatMetric(value,state.metric))}</strong><span>${escapeHtml(metric.label)}</span></div>
+        <div class="popup-grid">${popupFact("Temperature",formatObservation(observation?.temperatureF,"°F",1))}${popupFact("Dew point",formatObservation(observation?.dewPointF,"°F",1))}${popupFact("Wind",windSummary(observation))}${popupFact("Humidity",formatObservation(observation?.humidityPct,"%",0))}${popupFact("Sea-level pressure",formatObservation(observation?.seaLevelPressureMb," hPa",1))}${popupFact("Solar radiation",formatObservation(observation?.solarRadiationWm2," W/m²",0))}${popupFact("UV index",formatObservation(observation?.uvIndex,"",1))}${popupFact("Lightning · interval",formatObservation(observation?.lightningStrikeCount," detections",0))}${popupFact("Reported lightning distance",formatObservation(observation?.lightningStrikeDistanceMi," mi",1))}${popupFact("Last lightning",observation?.lightningStrikeLastAt ? formatTime(observation.lightningStrikeLastAt,true) : "Unavailable")}${popupFact("Rain rate",formatObservation(observation?.precipitationRateInHr," in/hr",2))}${popupFact("Rain · previous hour",formatObservation(observation?.precipitationLastHourIn," in",2))}${popupFact("Rain today",formatObservation(observation?.precipitationTodayIn," in",2))}${popupFact("Rain · past 24 hours",formatObservation(observation?.precipitation24HourIn," in",2))}${observation?.precipitation24HourEndAt ? popupFact("Rain window ends",formatTime(observation.precipitation24HourEndAt,true)) : ""}${popupFact(observation?.timestampBasis === "received" ? "Report received" : "Observed",station.observation?.observedAt ? formatTime(station.observation.observedAt,true) : "Timestamp unavailable")}${popupFact("Update age",age == null ? "Unavailable" : age < 1 ? "Less than 1 minute" : `${Math.round(age)} minutes`)}${popupFact("Elevation",elevation)}${popupFact("Coordinates",`${station.location.latitude}, ${station.location.longitude} · ${station.location.precision}`)}${popupFact("Station",station.providerStationId || "Unavailable")}</div>
+        </article>`;
       state.popup = new maplibregl.Popup({ closeButton: true, closeOnClick: true, offset: 12, maxWidth: "360px" }).setLngLat(lngLat).setHTML(html).addTo(map);
     }
     function stationQualityState(station) {

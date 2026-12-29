@@ -1571,7 +1571,8 @@
         <div class="avl-network-counts">
           <div class="avl-network-count"><b>30</b><span>Stations</span></div>
           <div class="avl-network-count"><b>27</b><span>Reporting</span></div>
-          <div class="avl-network-count"><b>27</b><span>Fresh</span></div>
+          <div class="avl-network-count"><b>—</b><span>Usable fresh</span></div>
+          <div class="avl-network-count"><b>—</b><span>Monitor only</span></div>
         </div>
       </section>
     </main>
@@ -1598,6 +1599,9 @@
         'biltmore-lake-cwop': 'BL',
         'montreat-cwop': 'MT',
         'fletcher-cwop': 'FL',
+        'fletcher-south-cwop': 'FS',
+        'candler-cwop': 'CW',
+        'fairview-cwop': 'FV',
         'biltmore-village': 'BV',
         'beaucatcher-trail': 'BT',
         'randall-gap': 'RG',
@@ -1658,7 +1662,7 @@
         const midpoint = round((temperatureOf(high) + temperatureOf(low)) / 2);
         const snapshotTime = formatSnapshotTime(payload.generatedAt);
         const reportingCount = payload.stations.filter((station) => station.observation).length;
-        const freshCount = payload.stations.filter((station) => station.quality?.freshness === 'fresh').length;
+        const freshCount = payload.stations.filter((station) => station.quality?.freshness === 'fresh' && station.quality?.usable).length;
         const dryTerrainStations = core.filter((station) => !hasActiveRain(station));
         const terrainStations = dryTerrainStations.length >= 6 ? dryTerrainStations : core;
         const sortedElevation = [...terrainStations].sort((a, b) => b.elevationFt - a.elevationFt);
@@ -1759,21 +1763,22 @@
         }
         root.querySelector('.avl-corridor-compass').setAttribute('aria-label', 'Reporting regional stations around Asheville');
 
-        const moisture = [...core].sort((a, b) => a.observation.dewPointF - b.observation.dewPointF);
-        const wind = [...core].sort((a, b) => a.observation.windMph - b.observation.windMph);
+        const moisture = core.filter(s => Number.isFinite(s.observation?.dewPointF) && !s.quality?.flags?.includes('dew_point_out_of_range') && !s.quality?.flags?.includes('dew_point_above_temperature')).sort((a, b) => a.observation.dewPointF - b.observation.dewPointF);
+        const wind = core.filter(s => Number.isFinite(s.observation?.windMph) && !s.quality?.flags?.includes('wind_out_of_range')).sort((a, b) => a.observation.windMph - b.observation.windMph);
         const gust = available.filter((station) => Number.isFinite(station.observation?.windGustMph)).sort((a, b) => a.observation.windGustMph - b.observation.windGustMph);
         const moistureSignal = root.querySelector('.avl-signal.moisture');
-        moistureSignal.querySelector('strong').textContent = `${moisture.at(-1).name} has the highest core dew point.`;
-        moistureSignal.querySelector('p').textContent = `Its ${round(moisture.at(-1).observation.dewPointF)}° dew point is ${round(moisture.at(-1).observation.dewPointF - moisture[0].observation.dewPointF)}° above ${moisture[0].name}.`;
+        moistureSignal.querySelector('strong').textContent = moisture.length ? `${moisture.at(-1).name} has the highest reporting core dew point.` : 'No usable core dew point reports.';
+        moistureSignal.querySelector('p').textContent = moisture.length > 1 ? `Its ${round(moisture.at(-1).observation.dewPointF)}° dew point is ${round(moisture.at(-1).observation.dewPointF - moisture[0].observation.dewPointF)}° above ${moisture[0].name}.` : moisture.length ? 'Only one usable core dew point report.' : 'Missing readings are excluded.';
         const windSignal = root.querySelector('.avl-signal.wind');
-        windSignal.querySelector('strong').textContent = `${wind.at(-1).name} has the strongest sustained wind.`;
-        windSignal.querySelector('p').textContent = `${round(wind.at(-1).observation.windMph)} mph leads Asheville's reporting locations.${gust.length > 1 ? ` Gusts differ by ${round(gust.at(-1).observation.windGustMph - gust[0].observation.windGustMph)} mph across the wider area.` : ''}`;
+        windSignal.querySelector('strong').textContent = wind.length ? `${wind.at(-1).name} has the strongest reporting sustained wind.` : 'No usable core wind reports.';
+        windSignal.querySelector('p').textContent = wind.length ? `${round(wind.at(-1).observation.windMph)} mph leads Asheville's reporting locations.${gust.length > 1 ? ` Gusts differ by ${round(gust.at(-1).observation.windGustMph - gust[0].observation.windGustMph)} mph across the wider area.` : ''}` : 'Missing readings are not treated as calm wind.';
 
 
         const counts = root.querySelectorAll('.avl-network-count b');
         counts[0].textContent = payload.network.stationCount;
         counts[1].textContent = reportingCount;
         counts[2].textContent = freshCount;
+        counts[3].textContent = payload.network.monitorStationCount ?? payload.stations.filter(s => s.analysisRole === "monitor").length;
         root.querySelector('.avl-page-footer span:last-child').textContent = `Current observations · ${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' }).format(new Date(payload.generatedAt))} · ${snapshotTime}`;
       }
 
@@ -1798,8 +1803,8 @@
                 observation: station.observation,
                 source: sourceLabels[station.provider] || station.provider,
                 temperature: round(station.observation.temperatureF),
-                dewpoint: round(station.observation.dewPointF),
-                wind: round(station.observation.windMph),
+                dewpoint: Number.isFinite(station.observation.dewPointF) && !station.quality?.flags?.includes("dew_point_out_of_range") && !station.quality?.flags?.includes("dew_point_above_temperature") ? round(station.observation.dewPointF) : null,
+                wind: Number.isFinite(station.observation.windMph) && !station.quality?.flags?.includes("wind_out_of_range") ? round(station.observation.windMph) : null,
                 solar: Number.isFinite(station.observation.solarRadiationWm2) ? round(station.observation.solarRadiationWm2) : null,
                 freshness: station.quality.freshness
               };
@@ -1842,7 +1847,7 @@
       let metric = 'temperature';
       let selectedCode = 'WA';
 
-      function reading(station, unit) { return `${station[metric]}${unit}`; }
+      function reading(station, unit) { return Number.isFinite(station?.[metric]) ? `${station[metric]}${unit}` : "Unavailable"; }
 
       function regressionDelta(station) {
         const elevationMean = stations.reduce((sum, item) => sum + item.elevation, 0) / stations.length;
@@ -1881,10 +1886,10 @@
           mobileCorridors.append(panel);
         }
         const config = metrics[metric];
-        const ordered = [...stations].sort((a, b) => a[metric] - b[metric]);
+        const ordered = stations.filter(station => Number.isFinite(station[metric])).sort((a, b) => a[metric] - b[metric]);
         const low = ordered[0];
         const high = ordered[ordered.length - 1];
-        const span = Number((high[metric] - low[metric]).toFixed(1));
+        const span = ordered.length ? Number((high[metric] - low[metric]).toFixed(1)) : null;
         const elevationHigh = Math.max(...stations.map((station) => station.elevation));
         const elevationLow = Math.min(...stations.map((station) => station.elevation));
         const selected = stations.find((station) => station.code === selectedCode) || stations[0];
@@ -1954,9 +1959,9 @@
         root.querySelector('#avl-high-label').textContent = config.high;
         root.querySelector('#avl-low-value').textContent = reading(low, config.unit);
         root.querySelector('#avl-high-value').textContent = reading(high, config.unit);
-        root.querySelector('#avl-low-name').textContent = low.name;
-        root.querySelector('#avl-high-name').textContent = high.name;
-        root.querySelector('#avl-gap-value').textContent = `${span}${config.unit}`;
+        root.querySelector('#avl-low-name').textContent = low?.name || 'No usable reports';
+        root.querySelector('#avl-high-name').textContent = high?.name || 'No usable reports';
+        root.querySelector('#avl-gap-value').textContent = span === null ? '—' : `${span}${config.unit}`;
         root.querySelector('#avl-gap-label').textContent = `${config.low}-to-${config.high} gap`;
         root.querySelector('#avl-axis-low').textContent = reading(low, config.rangeUnit);
         root.querySelector('#avl-axis-high').textContent = reading(high, config.rangeUnit);

@@ -267,3 +267,23 @@ test("metro context does not change the core Asheville spread", async () => {
 });
 
 function activeStationsWithoutAirport() { return ASHEVILLE_STATIONS.filter(s => s.id !== "asheville-airport" && s.scope !== "corridor"); }
+
+test("monitor-only observations remain visible but cannot shape regional extremes", async () => {
+  const station = (id, analysisRole) => ({
+    id, name:id, area:id, latitude:35.6, longitude:-82.6, elevationFt:2200,
+    exposure:"Fixture", scope:"corridor", corridor:"west", analysisRole,
+    source:{provider:"fixture", stationId:id}, aliases:["fixture:" + id]
+  });
+  const payload = await buildAshevilleSpread({
+    stations:[station("accepted-a","analysis"),station("accepted-b","analysis"),station("monitor","monitor")],
+    nowMs:Date.parse("2026-12-29T13:00:00Z"),
+    fetcher:async s=>({observedAt:"2026-12-29T12:55:00Z",temperatureF:s.id==="monitor"?5:s.id==="accepted-a"?40:44})
+  });
+  assert.equal(payload.network.stationCount,3);
+  assert.equal(payload.network.analysisStationCount,2);
+  assert.equal(payload.network.monitorStationCount,1);
+  assert.equal(payload.stations.find(s=>s.id==="monitor").observation.temperatureF,5);
+  assert.equal(payload.stations.find(s=>s.id==="monitor").quality.usable,false);
+  assert.equal(payload.summary.regionalTemperatureSpreadF,4);
+  assert.equal(payload.summary.regionalCoolest.stationId,"accepted-a");
+});
