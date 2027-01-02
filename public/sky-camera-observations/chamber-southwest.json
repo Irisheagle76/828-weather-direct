@@ -1,8 +1,8 @@
 {
   "source": "chamber-southwest",
   "status": "ok",
-  "observedAt": "2027-01-02T02:13:19.346Z",
+  "observedAt": "2027-01-02T09:06:05.759Z",
   "timestampBasis": "received",
-  "attemptedAt": "2027-01-02T02:13:19.346Z",
-  "sha256": "3ced55488b22f667ea9a2ed8862f7d72c336f563d211a9625121ffcb6320cc80"
+  "attemptedAt": "2027-01-02T09:06:05.759Z",
+  "sha256": "f9c961461208556cd4d7ad19121c5065e51330a13a0f64b7a1961d18282e7434"
 }
